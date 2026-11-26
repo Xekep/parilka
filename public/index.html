@@ -3,29 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f4ed">
+  <meta name="theme-color" content="#efeee8">
   <meta name="description" content="Загородная баня, горячий чан, отдых на природе. Рассчитайте стоимость и оставьте заявку.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/oswald-cyrillic.woff2" crossorigin>
   <link rel="preload" as="image" href="/images/photo-8.webp">
   <title>Лесной жар — загородная баня</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/editorial.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#top">Перейти к содержимому</a>
   <header class="header">
     <div class="wrap nav">
-      <a class="brand" href="#top" aria-label="На главную"><span class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 3L7 29h12L8 43h32L29 29h12L24 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M24 17v26" stroke="currentColor" stroke-width="2"/></svg></span><span><strong data-name>Лесной жар</strong><small data-subtitle>Загородная баня</small></span></a>
+      <a class="brand" href="#top" aria-label="На главную"><strong data-name>Лесной жар</strong><small data-subtitle>Загородная баня</small></a>
       <nav aria-label="Основная навигация"><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#tariffs">Цены</a><a href="#location">Как добраться</a></nav>
-      <div class="nav-actions"><a class="button small" href="#calculator">Рассчитать отдых</a><button id="menuButton" class="menu-button" type="button" aria-label="Открыть меню" aria-controls="mobileNav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="nav-actions"><a class="button small" href="#calculator">Забронировать</a><button id="menuButton" class="menu-button" type="button" aria-label="Открыть меню" aria-controls="mobileNav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
     </div>
     <nav id="mobileNav" class="mobile-nav" aria-label="Мобильная навигация" hidden><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#tariffs">Цены и акции</a><a href="#calculator">Калькулятор</a><a href="#booking">Оставить заявку</a><a href="#location">Как добраться</a></nav>
   </header>
   <main id="top">
     <section class="hero">
-      <div class="hero-photo" id="heroSlideshow" role="region" aria-label="Фотографии загородной бани">
+      <div class="wrap hero-content">
+        <div class="hero-title">
+          <p class="eyebrow">Русская баня / загородный отдых</p>
+          <h1 data-name>Лесной жар</h1>
+        </div>
+        <div class="hero-copy">
+          <p class="hero-lead">Баня среди берёз.<br> Время для своих.</p>
+          <p>Парная, горячий чан под открытым небом и отдых в кругу близких.</p>
+          <div class="hero-actions"><a href="#calculator" class="button">Рассчитать визит</a><a href="#gallery" class="text-link">Фотографии</a></div>
+        </div>
+      </div>
+      <div class="wrap hero-visual"><div class="hero-photo" id="heroSlideshow" role="region" aria-label="Фотографии загородной бани">
         <div class="hero-media" id="heroMedia">
           <img id="heroImage" class="hero-slide" src="/images/photo-8.webp" alt="Баня среди берёз" width="1600" height="1200" fetchpriority="high" draggable="false">
         </div>
@@ -36,33 +47,27 @@
             <button type="button" id="heroNext" aria-label="Следующая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
         </div>
-      </div>
-      <div class="wrap hero-content">
-        <div class="eyebrow"><span></span> Загородный отдых в своей компании</div>
-        <h1>Баня среди берёз.<br><em>Время для своих.</em></h1>
-        <p>Тепло парной, горячий чан под открытым небом и несколько часов вдали от суеты. Приезжайте с теми, с кем хочется побыть вместе.</p>
-        <div class="hero-actions"><a href="#calculator" class="button">Рассчитать отдых</a><a href="#gallery" class="button ghost">Посмотреть фотографии</a></div>
-        <div class="hero-meta"><span>От <b id="heroPrice">1 500 ₽</b> / час</span><span><b>Парная</b> и чан</span><span><b id="heroDuration">От 3 ч</b> отдыха</span></div>
-      </div>
+      </div></div>
+      <div class="wrap hero-meta"><div><span>Аренда</span><b>От <strong id="heroPrice">1 500 ₽</strong> / час</b></div><div><span>Формат</span><b>Баня и чан</b></div><div><span>Длительность</span><b id="heroDuration">От 3 ч</b></div><div><span>Бронирование</span><a class="text-link" href="#calculator">Выбрать дату</a></div></div>
     </section>
     <section id="about" class="section wrap">
-      <div class="section-heading"><p class="eyebrow dark">В своём ритме</p><h2>Отдых<br>без суеты.</h2><p>Для семейных вечеров, встреч с друзьями и особых поводов. Парная, свежий воздух, чан и уютное место, чтобы посидеть за чаем.</p></div>
+      <div class="section-heading horizontal"><div><p class="eyebrow">Пространство</p><h2>Отдых без суеты.</h2></div><p>Приезжайте своей компанией — на семейный вечер, встречу с друзьями или в честь особого повода.</p></div>
       <div class="experience">
-        <article><img src="/images/photo-3.webp" alt="Гости в деревянной парной с вениками" width="1600" height="1066" loading="lazy"><div><span class="tag">Русская баня</span><h3>Тепло парной</h3><p>Деревянная парная, берёзовые, пихтовые и дубовые веники. Всё для вашего любимого банного ритуала.</p></div></article>
-        <article><img src="/images/photo-5.webp" alt="Деревянный чан с пихтой и грейпфрутом" width="1600" height="1066" loading="lazy"><div><span class="tag">Горячий чан</span><h3>Под открытым небом</h3><p>Тёплая вода и прохладный воздух. По желанию — аромат пихты и грейпфрута.</p></div></article>
-        <article><img src="/images/photo-4.webp" alt="Светлая комната отдыха с деревянными столами" width="1600" height="1200" loading="lazy"><div><span class="tag">Комната отдыха</span><h3>Чай и разговоры</h3><p>Заварите чай, соберитесь за столом или приготовьте что-нибудь на мангале среди деревьев.</p></div></article>
+        <article><img src="/images/photo-3.webp" alt="Гости в деревянной парной с вениками" width="1600" height="1066" loading="lazy"><div class="experience-text"><span class="tag">01 / Парная</span><h3>Русская баня</h3><p>Деревянная парная, берёзовые, пихтовые и дубовые веники.</p></div></article>
+        <article><img src="/images/photo-5.webp" alt="Деревянный чан с пихтой и грейпфрутом" width="1600" height="1066" loading="lazy"><div class="experience-text"><span class="tag">02 / На воздухе</span><h3>Горячий чан</h3><p>Тёплая вода, прохладный воздух. По желанию — пихта и грейпфрут.</p></div></article>
+        <article><img src="/images/photo-4.webp" alt="Светлая комната отдыха с деревянными столами" width="1600" height="1200" loading="lazy"><div class="experience-text"><span class="tag">03 / Вместе</span><h3>Комната отдыха</h3><p>Чай, разговоры за столом и мангал среди деревьев.</p></div></article>
       </div>
     </section>
     <section id="gallery" class="gallery-section section">
-      <div class="wrap"><div class="section-heading horizontal"><div><p class="eyebrow dark">Галерея</p><h2>Место, где тепло</h2></div><p>Фотографии парной, чана, комнаты отдыха и территории.</p></div><div class="gallery" id="galleryGrid"></div></div>
+      <div class="wrap"><div class="section-heading horizontal"><div><p class="eyebrow">Внутри и снаружи</p><h2>Фотографии</h2></div><p class="gallery-count" id="galleryCount"></p></div><div class="gallery" id="galleryGrid"></div></div>
     </section>
     <section id="tariffs" class="section wrap">
-      <div class="section-heading horizontal"><div><p class="eyebrow dark">Аренда и услуги</p><h2>Тарифы и акции</h2></div><p>Стоимость зависит от даты, длительности и количества гостей. Выберите дополнительные услуги в калькуляторе.</p></div>
+      <div class="section-heading horizontal"><div><p class="eyebrow">Аренда и услуги</p><h2>Стоимость</h2></div><p>Тариф зависит от даты, длительности и количества гостей.</p></div>
       <div class="tabs" role="tablist" aria-label="Период тарифа"><button type="button" role="tab" id="regularTab" aria-controls="tariffBody" aria-selected="true" data-tariff="regular">Обычный тариф</button><button type="button" role="tab" id="holidayTab" aria-controls="tariffBody" aria-selected="false" tabindex="-1" data-tariff="holiday">Декабрь и Новый год</button></div>
       <div id="tariffBody" role="tabpanel" aria-labelledby="regularTab" tabindex="0"></div>
     </section>
     <section id="calculator" class="calc-section section">
-      <div class="wrap"><div class="section-heading horizontal"><div><p class="eyebrow">Отдых по вашим планам</p><h2>Ваш банный день</h2></div><p>Выберите дату, время и количество гостей. Добавьте чан, веники и другие услуги, чтобы узнать стоимость.</p></div>
+      <div class="wrap"><div class="section-heading horizontal"><div><p class="eyebrow">Калькулятор</p><h2>Рассчитать визит</h2></div><p>Выберите дату, время и количество гостей. Добавьте нужные услуги.</p></div>
       <div class="calculator">
         <div class="calc-inputs">
           <div class="calc-block"><div class="block-heading"><span class="step">1</span><h3>Когда и кто приезжает</h3></div>
@@ -81,12 +86,12 @@
       </div></div>
     </section>
     <section id="booking" class="section wrap booking">
-      <div><p class="eyebrow dark">Бронирование</p><h2>Запланируйте<br>ваш визит</h2><p>Оставьте телефон и пожелания. Ваш расчёт попадёт в заявку, а администратор свяжется с вами, чтобы подтвердить время.</p><div class="booking-mini" id="bookingMini"></div></div>
+      <div><p class="eyebrow">Бронирование</p><h2>Оставить заявку</h2><p>Администратор свяжется с вами, чтобы подтвердить время и стоимость.</p><div class="booking-mini" id="bookingMini"></div></div>
       <form id="bookingForm"><label>Ваше имя<input name="name" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться?"></label><label>Телефон для связи *<input name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+7 (___) ___-__-__" required></label><label>Комментарий<textarea name="comment" maxlength="1000" rows="4" placeholder="Особые пожелания, удобное время для звонка…"></textarea></label><label class="check"><input type="checkbox" name="consent" value="yes" required> Согласен(на) на передачу телефона и данных заявки администратору для связи по бронированию.</label><input name="website" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit" class="button full">Отправить заявку</button><div id="formResult" role="status" aria-live="polite"></div></form>
     </section>
-    <section id="location" class="location-section section"><div class="wrap location-grid"><div><p class="eyebrow dark">Как добраться</p><h2>За городом,<br>среди природы</h2><p class="address" id="address"></p><p id="demoAddress" class="muted" hidden>Условное местоположение для демонстрации сайта. Точный адрес будет уточнён.</p><a class="button outline" id="route" target="_blank" rel="noopener noreferrer">Открыть на карте</a><p id="contactPhone"></p></div><div class="map"><iframe id="map" title="Карта местоположения бани" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div></section>
+    <section id="location" class="location-section section"><div class="wrap location-grid"><div><p class="eyebrow">Контакты</p><h2>Как добраться</h2><p class="address" id="address"></p><p id="demoAddress" class="muted" hidden>Условное местоположение для демонстрации сайта. Точный адрес будет уточнён.</p><a class="button outline" id="route" target="_blank" rel="noopener noreferrer">Открыть на карте</a><p id="contactPhone"></p></div><div class="map"><iframe id="map" title="Карта местоположения бани" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div></section>
   </main>
-  <footer><div class="wrap footer"><a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 48 48" fill="none"><path d="M24 3L7 29h12L8 43h32L29 29h12L24 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span><strong data-name>Лесной жар</strong><small data-subtitle>Загородная баня</small></span></a><span>© <span id="year"></span> · Баня и загородный отдых</span><a href="#calculator">Рассчитать стоимость</a></div></footer>
+  <footer><div class="wrap footer"><div class="footer-top"><a class="brand" href="#top"><strong data-name>Лесной жар</strong><small data-subtitle>Загородная баня</small></a><span>© <span id="year"></span></span><a class="text-link" href="#calculator">Забронировать</a></div><a class="footer-wordmark" data-name href="#top">Лесной жар</a></div></footer>
   <div class="mobile-total" id="mobileTotalBar" hidden><div><small>Предварительно</small><strong id="mobileTotal">0 ₽</strong></div><a class="button small" href="#summary">К расчёту</a></div>
   <dialog id="lightbox" aria-labelledby="photoCaption">
     <div class="lightbox-panel">
