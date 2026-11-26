@@ -25,7 +25,18 @@
   </header>
   <main id="top">
     <section class="hero">
-      <div class="hero-photo"></div>
+      <div class="hero-photo" id="heroSlideshow" role="region" aria-label="Фотографии загородной бани">
+        <div class="hero-media" id="heroMedia">
+          <img id="heroImage" class="hero-slide" src="/images/photo-8.webp" alt="Баня среди берёз" width="1600" height="1200" fetchpriority="high" draggable="false">
+        </div>
+        <div class="hero-slide-controls" id="heroSlideControls" hidden>
+          <div class="hero-slide-info"><span id="heroSlideCaption"></span><strong id="heroSlideCount" aria-live="polite"></strong></div>
+          <div class="hero-slide-nav">
+            <button type="button" id="heroPrev" aria-label="Предыдущая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="heroNext" aria-label="Следующая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+      </div>
       <div class="wrap hero-content">
         <div class="eyebrow"><span></span> Загородный отдых в своей компании</div>
         <h1>Баня среди берёз.<br><em>Время для своих.</em></h1>
