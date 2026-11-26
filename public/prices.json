@@ -1,0 +1,53 @@
+{
+  "currency": "₽",
+  "regular": {
+    "minHours": 3,
+    "weekday": [{"maxGuests":4,"hourly":1500},{"maxGuests":10,"hourly":2000},{"maxGuests":null,"hourly":2000,"perGuest":200}],
+    "weekend": [{"maxGuests":4,"hourly":2000},{"maxGuests":10,"hourly":2500},{"maxGuests":null,"hourly":2500,"perGuest":200}],
+    "package": {"title":"Баня + чан","price":8000,"hours":4,"maxGuests":8,"days":[1,2,3,4]}
+  },
+  "holiday": {
+    "from": "2026-12-01",
+    "through": "2027-01-11",
+    "minHours": 4,
+    "weekday": [{"maxGuests":8,"hourly":2500},{"maxGuests":null,"hourly":2500,"perGuest":200}],
+    "weekend": [{"maxGuests":8,"hourly":3000},{"maxGuests":null,"hourly":3000,"perGuest":200}],
+    "holidayDates": ["2026-12-31","2027-01-01","2027-01-02","2027-01-03","2027-01-04","2027-01-05","2027-01-06","2027-01-07","2027-01-08"],
+    "morning": {"from":9,"until":14,"discount":20,"birthdayExtra":5}
+  },
+  "discounts":{"birthday":10,"loyal":10,"birthdayDays":7},
+  "groups":[
+    {"title":"Горячий чан","icon":"✧","items":[
+      {"id":"tub","name":"Чан · одна затопка (2–3 часа)","price":5000},
+      {"id":"heat","name":"Подогрев чана","price":2000},
+      {"id":"tubScent","name":"Пихта и грейпфрут в чан","price":1500}
+    ]},
+    {"title":"Аренда и текстиль","icon":"◫","items":[
+      {"id":"robe","name":"Халат","price":300},
+      {"id":"hatRent","name":"Шапка · аренда","price":100},
+      {"id":"hatNew","name":"Шапка · новая","price":500},
+      {"id":"slippers","name":"Тапки","price":200},
+      {"id":"towel","name":"Полотенце","price":250},
+      {"id":"sheet","name":"Простыня","price":200}
+    ]},
+    {"title":"Веники и банные ритуалы","icon":"❧","items":[
+      {"id":"birch","name":"Веник берёзовый","price":250},
+      {"id":"fir","name":"Веник пихтовый","price":250},
+      {"id":"oak","name":"Веник дубовый","price":400},
+      {"id":"own","name":"Свой веник · за каждый","price":100},
+      {"id":"salt","name":"Розовая гималайская соль","price":500},
+      {"id":"oil","name":"Эфирное масло","price":180},
+      {"id":"loofah","name":"Мочалка (джут, крапива, лыко)","price":300},
+      {"id":"scrub","name":"Скраб (пихта, сосна, кедр)","price":400},
+      {"id":"shampoo","name":"Шампунь · бутылочка","price":300},
+      {"id":"shampooMini","name":"Шампунь · одноразовый","price":30}
+    ]},
+    {"title":"Чай, напитки и мангал","icon":"♨","items":[
+      {"id":"water","name":"Вода с газом / без газа · 500 мл","price":110},
+      {"id":"mineral","name":"Минеральная вода · 500 мл","price":110},
+      {"id":"tea","name":"Чайник чая · на выбор","price":300},
+      {"id":"coal","name":"Уголь","price":400},
+      {"id":"lighter","name":"Розжиг","price":250}
+    ]}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Лесной жар",
+  "subtitle": "Загородная баня",
+  "address": "Ленинградская область, посёлок Рощино",
+  "demoAddress": true,
+  "map": {
+    "embedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=29.56%2C60.23%2C29.65%2C60.28&layer=mapnik&marker=60.255%2C29.605",
+    "routeUrl": "https://yandex.ru/maps/?ll=29.605%2C60.255&z=13&pt=29.605%2C60.255"
+  },
+  "phone": "",
+  "gallery": [
+    {"src":"images/photo-8.webp","title":"Баня среди берёз"},
+    {"src":"images/photo-3.webp","title":"Парная"},
+    {"src":"images/photo-5.webp","title":"Горячий чан"},
+    {"src":"images/photo-4.webp","title":"Комната отдыха"},
+    {"src":"images/photo-6.webp","title":"Мангальная зона"},
+    {"src":"images/photo-1.webp","title":"Вечер в бане"},
+    {"src":"images/photo-2.webp","title":"Деревянный сруб"},
+    {"src":"images/photo-7.webp","title":"Территория бани"}
+  ]
+}

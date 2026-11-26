@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {calculate} from '../public/pricing.mjs';
+import {handleBooking} from '../server/booking.mjs';
+const prices=JSON.parse(readFileSync(new URL('../public/prices.json',import.meta.url)));
+const base={date:'2026-11-30',start:'14:00',guests:4,hours:3,discount:'none',quantities:{}};
+const cost=changes=>calculate(prices,{...base,...changes});
+test('regular weekday and weekend rates; surcharge for all guests',()=>{
+ assert.equal(cost({}).total,4500);
+ assert.equal(cost({guests:5}).total,6000);
+ assert.equal(cost({guests:11}).total,12600);
+ assert.equal(cost({date:'2026-11-27',guests:11}).total,14100);
+});
+test('season switches inclusively and enforces four-hour minimum',()=>{
+ assert.equal(cost({date:'2026-12-01',guests:8}).total,10000);
+ assert.equal(cost({date:'2026-12-01',guests:9}).total,17200);
+ assert.equal(cost({date:'2027-01-01',guests:8}).total,12000);
+ assert.equal(cost({date:'2027-01-11',guests:8}).total,10000);
+ assert.equal(cost({date:'2027-01-12',guests:8}).total,6000);
+});
+test('package includes one tub and cannot combine with loyalty',()=>{
+ const result=cost({hours:4,guests:8,package:true,discount:'loyal',quantities:{tub:1,heat:1,birch:2}});
+ assert.equal(result.total,10500);
+ assert.equal(result.usePackage,true);
+ assert.equal(result.percent,0);
+ assert.equal(cost({date:'2026-11-27',hours:4,package:true}).usePackage,false);
+});
+test('morning visit must fit fully inside window; birthday can combine',()=>{
+ assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true}).total,8000);
+ assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true,discount:'birthday',quantities:{tea:2}}).total,8100);
+ assert.equal(cost({date:'2026-12-01',start:'10:01',hours:4,morning:true}).total,10000);
+ assert.equal(cost({date:'2026-12-01',start:'09:00',hours:4,morning:true,discount:'loyal'}).total,9000);
+});
+test('Telegram message includes recalculated total, phone and comment; missing configuration is explicit',async()=>{
+ const booking={...base,date:'2099-11-30',guests:4,quantities:{tea:2}};
+ const create=()=>new Request('http://localhost/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Тест',phone:'+79991234567',comment:'Чай с собой',consent:'yes',booking})});
+ assert.equal((await handleBooking(create(),{},prices)).status,503);
+ let sent;
+ const mock=async(url,options)=>{sent=JSON.parse(options.body);return Response.json({ok:true})};
+ const response=await handleBooking(create(),{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'42'},prices,mock);
+ assert.equal(response.status,200);
+ assert.match(sent.text,/\+79991234567/);
+ assert.match(sent.text,/Чай с собой/);
+ assert.match(sent.text,/Чайник чая/);
+ assert.match(sent.text,/Итого:/);
+ assert.equal(sent.chat_id,'42');
+});

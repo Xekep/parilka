@@ -1,0 +1,99 @@
+import {money,getContext,calculate} from './pricing.mjs';
+const $=id=>document.getElementById(id);
+const [config,prices]=await Promise.all([fetch('/config.json').then(r=>r.json()),fetch('/prices.json').then(r=>r.json())]);
+document.title=config.name+' — '+config.subtitle;
+document.querySelectorAll('[data-name]').forEach(el=>el.textContent=config.name);
+document.querySelectorAll('[data-subtitle]').forEach(el=>el.textContent=config.subtitle);
+$('address').textContent=config.address;$('demoAddress').hidden=!config.demoAddress;
+$('map').src=config.map.embedUrl;$('route').href=config.map.routeUrl;
+if(config.phone){const a=document.createElement('a');a.href='tel:'+config.phone;a.textContent=config.phone;$('contactPhone').append(a);}
+$('year').textContent=new Date().getFullYear();
+$('heroPrice').textContent=money(Math.min(...prices.regular.weekday.map(t=>t.hourly)));
+$('birthdayDiscount').textContent='−'+prices.discounts.birthday+'%';
+$('loyalDiscount').textContent='−'+prices.discounts.loyal+'%';
+$('packageHint').textContent='Пн–чт · '+prices.regular.package.hours+' ч · до '+prices.regular.package.maxGuests+' гостей';
+const gallery=config.gallery;
+let photoIndex=0;
+function showPhoto(i){photoIndex=(i+gallery.length)%gallery.length;const photo=gallery[photoIndex];$('largePhoto').src='/'+photo.src;$('largePhoto').alt=photo.title;$('photoCaption').textContent=photo.title;if(!$('lightbox').open)$('lightbox').showModal();}
+gallery.forEach((photo,i)=>{let b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Увеличить: '+photo.title);let img=document.createElement('img');img.src='/'+photo.src;img.alt=photo.title;img.loading='lazy';let s=document.createElement('span');s.textContent=photo.title;b.append(img,s);b.onclick=()=>showPhoto(i);$('galleryGrid').append(b)});
+$('closePhoto').onclick=()=>$('lightbox').close();$('prevPhoto').onclick=()=>showPhoto(photoIndex-1);$('nextPhoto').onclick=()=>showPhoto(photoIndex+1);
+$('lightbox').addEventListener('click',e=>{if(e.target===$('lightbox'))$('lightbox').close()});
+document.addEventListener('keydown',e=>{if($('lightbox').open){if(e.key==='ArrowLeft')showPhoto(photoIndex-1);if(e.key==='ArrowRight')showPhoto(photoIndex+1)}});
+const dformat=date=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'));
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function make(tag,text,classname){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(classname)e.className=classname;return e}
+function renderTariff(type){
+  const tariff=prices[type],holiday=type==='holiday';const el=$('tariffBody');el.replaceChildren();
+  el.append(make('p',(holiday?dformat(tariff.from)+' — '+dformat(tariff.through):'Вне праздничного периода')+' · Минимум '+tariff.minHours+' часа. Стоимость за час аренды.','tariff-note'));
+  const grid=make('div',undefined,'tariff-grid');
+  for(const day of ['weekday','weekend']){
+    let card=make('article',undefined,'price-card');
+    card.append(make('h3',day==='weekday'?'Понедельник — четверг':'Пятница — воскресенье'+(holiday?' и праздники':'')));
+    let prev=0;
+    for(const t of tariff[day]){const row=make('div',undefined,'price-row');row.append(make('span',t.maxGuests===null?'От '+(prev+1)+' гостей':prev?'От '+(prev+1)+' до '+t.maxGuests+' гостей':'До '+t.maxGuests+' гостей'));const amount=make('strong',money(t.hourly)+' / ч');if(t.perGuest)amount.append(make('small','+ '+money(t.perGuest)+' за каждого гостя / ч'));row.append(amount);card.append(row);prev=t.maxGuests||prev}
+    grid.append(card);
+  }
+  el.append(grid);
+  let highlight=make('div',undefined,'tariff-highlight');let text=make('div');
+  if(holiday){text.append(make('h3','Утренний тариф с '+tariff.morning.from+':00 до '+tariff.morning.until+':00'),make('p','Скидка '+tariff.morning.discount+'% на основную цену. Именинникам дополнительно '+tariff.morning.birthdayExtra+'%.'));highlight.append(text,make('strong','−'+tariff.morning.discount+'%'))}
+  else{const offer=tariff.package;text.append(make('h3','Акция: '+offer.title),make('p','Пн–чт · '+offer.hours+' часа · до '+offer.maxGuests+' гостей'));highlight.append(text,make('strong',money(offer.price)))}
+  el.append(highlight,make('p','Именинникам −'+prices.discounts.birthday+'% за '+prices.discounts.birthdayDays+' дней до и после дня рождения (по паспорту). Постоянным клиентам −'+prices.discounts.loyal+'%. Скидки и акции не суммируются, кроме доплаты скидки именинника к утреннему тарифу.','tariff-note'));
+}
+document.querySelectorAll('[data-tariff]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tariff]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));renderTariff(b.dataset.tariff)}));
+renderTariff('regular');
+const quantities={};const serviceElements=new Map();
+for(const [index,group] of prices.groups.entries()){
+  const detail=make('details',undefined,'services-group');detail.open=index===0;
+  const summary=make('summary',group.title);detail.append(summary);
+  for(const item of group.items){quantities[item.id]=0;
+    const row=make('div',undefined,'service-row'), counter=make('div',undefined,'counter'),output=make('output','0'),minus=make('button','−'),plus=make('button','+');minus.type=plus.type='button';minus.setAttribute('aria-label','Убрать: '+item.name);plus.setAttribute('aria-label','Добавить: '+item.name);
+    minus.onclick=()=>{quantities[item.id]=Math.max(0,quantities[item.id]-1);update()};plus.onclick=()=>{quantities[item.id]=Math.min(100,quantities[item.id]+1);update()};
+    counter.append(minus,output,plus);row.append(make('span',item.name),make('strong',money(item.price)),counter);detail.append(row);serviceElements.set(item.id,{row,output,minus,plus});
+  }
+  $('services').append(detail);
+}
+let current;
+function state(){return {date:$('date').value,start:$('start').value,guests:+$('guests').value,hours:+$('hours').value,holidayOverride:$('holidayOverride').checked,package:$('package').checked,morning:$('morning').checked,discount:document.querySelector('[name=discount]:checked').value,quantities:{...quantities}}}
+function update(){
+  if(!$('date').value||!$('start').value)return;
+  const ctx=getContext(prices,$('date').value,$('holidayOverride').checked);
+  $('hours').min=ctx.tariff.minHours;if(+$('hours').value<ctx.tariff.minHours)$('hours').value=ctx.tariff.minHours;
+  const eligible=!ctx.seasonal&&prices.regular.package.days.includes(ctx.day)&&+$('guests').value<=prices.regular.package.maxGuests;
+  $('packageRow').hidden=!eligible;if(!eligible)$('package').checked=false;
+  if($('package').checked){$('hours').value=prices.regular.package.hours;quantities.tub=0;}
+  $('hours').disabled=$('package').checked;document.querySelectorAll('[data-change^="hours:"]').forEach(b=>b.disabled=$('package').checked);
+  current=calculate(prices,state());
+  $('seasonBadge').textContent=(current.seasonal?'Праздничный тариф · ':'Обычный тариф · ')+(current.weekend?'Пт–Вс / праздники':'Пн–чт');
+  $('minHint').textContent='Минимальная аренда — '+current.minHours+' ч. '+(current.seasonal?'Действует праздничный прайс.':'Цены по обычному прайсу.');
+  $('holidayOverrideLabel').hidden=!current.seasonal||ctx.weekend&&!$('holidayOverride').checked;
+  $('packageLabel').textContent='Акция · '+prices.regular.package.title.toLowerCase()+' за '+money(prices.regular.package.price);
+  $('morningRow').hidden=!current.morningEligible||current.choice==='loyal';
+  $('discountHint').textContent=current.usePackage?'Скидки не применяются к акции «баня + чан».':current.morning?'Утренний тариф действует, если визит полностью укладывается в '+prices.holiday.morning.from+':00–'+prices.holiday.morning.until+':00. Имениннику ещё −'+prices.holiday.morning.birthdayExtra+' п.п. на аренду.':'Скидка применяется к аренде бани. Именинникам — '+prices.discounts.birthdayDays+' дней до и после по паспорту. Скидки и акции не суммируются.';
+  for(const [id,e] of serviceElements){const disabled=current.usePackage&&id==='tub';e.output.value=disabled?'✓':quantities[id];e.minus.disabled=disabled||quantities[id]===0;e.plus.disabled=disabled||quantities[id]===100;e.row.classList.toggle('disabled',disabled);}
+  $('summaryDate').textContent=dformat(current.date)+' · '+current.start+' · '+current.guests+' чел.';
+  $('summaryLines').replaceChildren(...current.lines.map(line=>{const row=make('div',undefined,'summary-line'+(line.discount?' discount':''));row.append(make('span',line.name),make('b',(line.price<0?'−':'')+money(Math.abs(line.price))));return row}));
+  $('total').textContent=money(current.total);
+  $('mobileTotal').textContent=money(current.total);
+  $('bookingMini').textContent=dformat(current.date)+' · '+current.start+' · '+current.guests+' чел. · '+current.hours+' ч · '+money(current.total);
+}
+function reset(){const now=today();$('date').min=now;$('date').value=now;$('start').value='10:00';$('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;$('morning').checked=true;document.querySelector('[name=discount][value=none]').checked=true;Object.keys(quantities).forEach(k=>quantities[k]=0);update()}
+for(const id of ['date','start','guests','hours','package','holidayOverride','morning'])$(id).addEventListener('change',update);
+$('date').addEventListener('change',()=>{$('holidayOverride').checked=false;update()});
+document.querySelectorAll('[name=discount]').forEach(el=>el.addEventListener('change',update));
+document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{const [id,delta]=b.dataset.change.split(':');const e=$(id);e.value=Math.max(+e.min,Math.min(+e.max,+e.value+Number(delta)));update()});
+$('reset').onclick=reset;
+reset();
+function mobileBar(){const c=$('calculator').getBoundingClientRect(),s=$('summary').getBoundingClientRect();$('mobileTotalBar').hidden=!(innerWidth<=760&&c.top<innerHeight/2&&s.top>innerHeight-95&&c.bottom>0);}
+addEventListener('scroll',mobileBar,{passive:true});addEventListener('resize',mobileBar);mobileBar();
+$('bookingForm').addEventListener('submit',async function(event){
+  event.preventDefault();update();const result=$('formResult'),button=this.querySelector('button[type=submit]'),data=Object.fromEntries(new FormData(this));
+  if(!current||data.phone.replace(/\D/g,'').length<7){result.replaceChildren(make('div','Проверьте номер телефона и дату посещения.','form-msg error'));return}
+  button.disabled=true;button.textContent='Отправляем…';result.replaceChildren();
+  try{
+    const response=await fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,booking:state()})});
+    const message=await response.json();
+    if(!response.ok)throw new Error(message.error||'Не удалось отправить заявку');
+    result.replaceChildren(make('div','Заявка отправлена! Администратор свяжется с вами по указанному телефону.','form-msg'));this.reset();
+  }catch(error){result.replaceChildren(make('div',error.message||'Ошибка отправки. Попробуйте позже.','form-msg error'))}
+  finally{button.disabled=false;button.textContent='Отправить заявку'}
+});
