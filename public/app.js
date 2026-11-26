@@ -9,16 +9,90 @@ $('map').src=config.map.embedUrl;$('route').href=config.map.routeUrl;
 if(config.phone){const a=document.createElement('a');a.href='tel:'+config.phone;a.textContent=config.phone;$('contactPhone').append(a);}
 $('year').textContent=new Date().getFullYear();
 $('heroPrice').textContent=money(Math.min(...prices.regular.weekday.map(t=>t.hourly)));
+$('heroDuration').textContent='От '+Math.min(prices.regular.minHours,prices.holiday.minHours)+' ч';
 $('birthdayDiscount').textContent='−'+prices.discounts.birthday+'%';
 $('loyalDiscount').textContent='−'+prices.discounts.loyal+'%';
 $('packageHint').textContent='Пн–чт · '+prices.regular.package.hours+' ч · до '+prices.regular.package.maxGuests+' гостей';
-const gallery=config.gallery;
-let photoIndex=0;
-function showPhoto(i){photoIndex=(i+gallery.length)%gallery.length;const photo=gallery[photoIndex];$('largePhoto').src='/'+photo.src;$('largePhoto').alt=photo.title;$('photoCaption').textContent=photo.title;if(!$('lightbox').open)$('lightbox').showModal();}
-gallery.forEach((photo,i)=>{let b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Увеличить: '+photo.title);let img=document.createElement('img');img.src='/'+photo.src;img.alt=photo.title;img.loading='lazy';let s=document.createElement('span');s.textContent=photo.title;b.append(img,s);b.onclick=()=>showPhoto(i);$('galleryGrid').append(b)});
-$('closePhoto').onclick=()=>$('lightbox').close();$('prevPhoto').onclick=()=>showPhoto(photoIndex-1);$('nextPhoto').onclick=()=>showPhoto(photoIndex+1);
-$('lightbox').addEventListener('click',e=>{if(e.target===$('lightbox'))$('lightbox').close()});
-document.addEventListener('keydown',e=>{if($('lightbox').open){if(e.key==='ArrowLeft')showPhoto(photoIndex-1);if(e.key==='ArrowRight')showPhoto(photoIndex+1)}});
+const menuButton=$('menuButton'),mobileNav=$('mobileNav');
+function setMenu(open){mobileNav.hidden=!open;menuButton.setAttribute('aria-expanded',String(open));menuButton.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню')}
+menuButton.addEventListener('click',()=>setMenu(mobileNav.hidden));
+mobileNav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+document.addEventListener('click',e=>{if(!mobileNav.hidden&&!e.target.closest('.header'))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mobileNav.hidden){setMenu(false);menuButton.focus()}});
+matchMedia('(min-width: 961px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
+
+const gallery=Array.isArray(config.gallery)?config.gallery.filter(p=>p&&p.src&&p.title):[];
+const dialog=$('lightbox'),largePhoto=$('largePhoto'),thumbStrip=$('photoThumbnails'),stage=$('photoStage');
+let photoIndex=0, opener=null,gesture=null;
+const thumbs=[],cachedPhotos=new Map();
+const photoUrl=photo=>new URL(photo.src,location.origin+'/').href;
+function preloadPhoto(index){
+  if(!gallery.length)return;
+  const i=(index+gallery.length)%gallery.length;
+  if(!cachedPhotos.has(i)){const img=new Image();img.src=photoUrl(gallery[i]);cachedPhotos.set(i,img)}
+}
+function centerThumb(index){
+  const thumb=thumbs[index];if(!thumb)return;
+  const left=thumb.offsetLeft-(thumbStrip.clientWidth-thumb.clientWidth)/2;
+  thumbStrip.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function showPhoto(i,from=null){
+  if(!gallery.length)return;
+  photoIndex=(i+gallery.length)%gallery.length;
+  const photo=gallery[photoIndex];
+  $('photoCaption').textContent=photo.title;
+  $('photoCount').textContent=(photoIndex+1)+' / '+gallery.length;
+  $('photoError').hidden=true;largePhoto.hidden=false;
+  largePhoto.alt=photo.title;
+  if(photo.width&&photo.height){largePhoto.width=photo.width;largePhoto.height=photo.height}else{largePhoto.removeAttribute('width');largePhoto.removeAttribute('height')}
+  largePhoto.src=photoUrl(photo);
+  thumbs.forEach((thumb,index)=>thumb.setAttribute('aria-current',String(index===photoIndex)));
+  if(!dialog.open){
+    opener=from||document.activeElement;
+    document.documentElement.classList.add('lightbox-open');
+    dialog.showModal();
+    $('closePhoto').focus({preventScroll:true});
+  }
+  requestAnimationFrame(()=>centerThumb(photoIndex));
+  preloadPhoto(photoIndex-1);preloadPhoto(photoIndex+1);
+}
+gallery.forEach((photo,i)=>{
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Увеличить: '+photo.title);b.setAttribute('aria-haspopup','dialog');
+  const img=document.createElement('img');img.src=photoUrl(photo);img.alt=photo.title;img.loading='lazy';img.decoding='async';
+  if(photo.width&&photo.height){img.width=photo.width;img.height=photo.height}
+  const s=document.createElement('span');s.textContent=photo.title;b.append(img,s);b.onclick=()=>showPhoto(i,b);$('galleryGrid').append(b);
+  const thumb=document.createElement('button');thumb.type='button';thumb.className='photo-thumb';thumb.setAttribute('aria-label','Фото '+(i+1)+': '+photo.title);thumb.setAttribute('aria-current','false');
+  const mini=img.cloneNode();mini.alt='';mini.loading='eager';mini.decoding='auto';
+  if(photo.thumb)mini.src=new URL(photo.thumb,location.origin+'/').href;
+  mini.addEventListener('error',()=>{if(mini.src!==img.src)mini.src=img.src},{once:true});
+  thumb.append(mini);thumb.addEventListener('click',()=>showPhoto(i));thumbStrip.append(thumb);thumbs.push(thumb);
+});
+if(!gallery.length){$('galleryGrid').textContent='Фотографии скоро появятся.'}
+$('prevPhoto').disabled=$('nextPhoto').disabled=gallery.length<2;
+$('closePhoto').onclick=()=>dialog.close();$('prevPhoto').onclick=()=>showPhoto(photoIndex-1);$('nextPhoto').onclick=()=>showPhoto(photoIndex+1);
+largePhoto.addEventListener('error',()=>{largePhoto.hidden=true;$('photoError').hidden=false});
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+dialog.addEventListener('close',()=>{
+  document.documentElement.classList.remove('lightbox-open');gesture=null;
+  if(opener instanceof HTMLElement&&opener.isConnected)opener.focus({preventScroll:true});
+  opener=null;
+});
+dialog.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  showPhoto(e.key==='Home'?0:e.key==='End'?gallery.length-1:photoIndex+(e.key==='ArrowLeft'?-1:1));
+});
+stage.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointerup',e=>{
+  if(!gesture||gesture.id!==e.pointerId)return;
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)showPhoto(photoIndex+(dx<0?1:-1));
+});
+stage.addEventListener('pointercancel',()=>{gesture=null});
 const dformat=date=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'));
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function make(tag,text,classname){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(classname)e.className=classname;return e}
@@ -39,7 +113,19 @@ function renderTariff(type){
   else{const offer=tariff.package;text.append(make('h3','Акция: '+offer.title),make('p','Пн–чт · '+offer.hours+' часа · до '+offer.maxGuests+' гостей'));highlight.append(text,make('strong',money(offer.price)))}
   el.append(highlight,make('p','Именинникам −'+prices.discounts.birthday+'% за '+prices.discounts.birthdayDays+' дней до и после дня рождения (по паспорту). Постоянным клиентам −'+prices.discounts.loyal+'%. Скидки и акции не суммируются, кроме доплаты скидки именинника к утреннему тарифу.','tariff-note'));
 }
-document.querySelectorAll('[data-tariff]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tariff]').forEach(t=>t.setAttribute('aria-selected',String(t===b)));renderTariff(b.dataset.tariff)}));
+const tariffTabs=[...document.querySelectorAll('[data-tariff]')];
+function selectTariff(button,focus=false){
+  tariffTabs.forEach(t=>{t.setAttribute('aria-selected',String(t===button));t.tabIndex=t===button?0:-1});
+  $('tariffBody').setAttribute('aria-labelledby',button.id);
+  renderTariff(button.dataset.tariff);if(focus)button.focus();
+}
+tariffTabs.forEach((button,index)=>{
+  button.addEventListener('click',()=>selectTariff(button));
+  button.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?tariffTabs.length-1:(index+(e.key==='ArrowLeft'?-1:1)+tariffTabs.length)%tariffTabs.length;selectTariff(tariffTabs[next],true);
+  });
+});
 renderTariff('regular');
 const quantities={};const serviceElements=new Map();
 for(const [index,group] of prices.groups.entries()){
@@ -55,13 +141,21 @@ for(const [index,group] of prices.groups.entries()){
 let current;
 function state(){return {date:$('date').value,start:$('start').value,guests:+$('guests').value,hours:+$('hours').value,holidayOverride:$('holidayOverride').checked,package:$('package').checked,morning:$('morning').checked,discount:document.querySelector('[name=discount]:checked').value,quantities:{...quantities}}}
 function update(){
-  if(!$('date').value||!$('start').value)return;
+  const date=$('date'),start=$('start');
+  if(!date.value||!start.value||!date.checkValidity()||!start.checkValidity()){
+    current=null;$('calcNotice').hidden=false;$('calcNotice').textContent='Выберите актуальную дату и время посещения.';
+    $('summaryDate').textContent='Дата и время не указаны';$('summaryLines').replaceChildren();$('total').textContent='—';$('mobileTotal').textContent='—';$('bookingMini').textContent='Заполните дату и время в калькуляторе.';
+    return;
+  }
+  $('calcNotice').hidden=true;
   const ctx=getContext(prices,$('date').value,$('holidayOverride').checked);
-  $('hours').min=ctx.tariff.minHours;if(+$('hours').value<ctx.tariff.minHours)$('hours').value=ctx.tariff.minHours;
+  $('hours').min=ctx.tariff.minHours;
+  for(const field of [$('guests'),$('hours')])field.value=Math.max(Number(field.min),Math.min(Number(field.max),Math.floor(Number(field.value)||Number(field.min))));
   const eligible=!ctx.seasonal&&prices.regular.package.days.includes(ctx.day)&&+$('guests').value<=prices.regular.package.maxGuests;
   $('packageRow').hidden=!eligible;if(!eligible)$('package').checked=false;
   if($('package').checked){$('hours').value=prices.regular.package.hours;quantities.tub=0;}
-  $('hours').disabled=$('package').checked;document.querySelectorAll('[data-change^="hours:"]').forEach(b=>b.disabled=$('package').checked);
+  $('hours').disabled=$('package').checked;
+  document.querySelectorAll('[data-change]').forEach(b=>{const [id,delta]=b.dataset.change.split(':');const field=$(id);b.disabled=field.disabled||(Number(delta)<0?Number(field.value)<=Number(field.min):Number(field.value)>=Number(field.max))});
   current=calculate(prices,state());
   $('seasonBadge').textContent=(current.seasonal?'Праздничный тариф · ':'Обычный тариф · ')+(current.weekend?'Пт–Вс / праздники':'Пн–чт');
   $('minHint').textContent='Минимальная аренда — '+current.minHours+' ч. '+(current.seasonal?'Действует праздничный прайс.':'Цены по обычному прайсу.');
@@ -87,7 +181,8 @@ function mobileBar(){const c=$('calculator').getBoundingClientRect(),s=$('summar
 addEventListener('scroll',mobileBar,{passive:true});addEventListener('resize',mobileBar);mobileBar();
 $('bookingForm').addEventListener('submit',async function(event){
   event.preventDefault();update();const result=$('formResult'),button=this.querySelector('button[type=submit]'),data=Object.fromEntries(new FormData(this));
-  if(!current||data.phone.replace(/\D/g,'').length<7){result.replaceChildren(make('div','Проверьте номер телефона и дату посещения.','form-msg error'));return}
+  if(!current){result.replaceChildren(make('div','Сначала укажите актуальную дату и время в калькуляторе.','form-msg error'));$('date').focus();return}
+  if(data.phone.replace(/\D/g,'').length<7){result.replaceChildren(make('div','Проверьте номер телефона.','form-msg error'));this.elements.phone.focus();return}
   button.disabled=true;button.textContent='Отправляем…';result.replaceChildren();
   try{
     const response=await fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,booking:state()})});

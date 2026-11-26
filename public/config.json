@@ -9,13 +9,13 @@
   },
   "phone": "",
   "gallery": [
-    {"src":"images/photo-8.webp","title":"Баня среди берёз"},
-    {"src":"images/photo-3.webp","title":"Парная"},
-    {"src":"images/photo-5.webp","title":"Горячий чан"},
-    {"src":"images/photo-4.webp","title":"Комната отдыха"},
-    {"src":"images/photo-6.webp","title":"Мангальная зона"},
-    {"src":"images/photo-1.webp","title":"Вечер в бане"},
-    {"src":"images/photo-2.webp","title":"Деревянный сруб"},
-    {"src":"images/photo-7.webp","title":"Территория бани"}
+    {"src":"images/photo-8.webp","thumb":"images/thumb-8.webp","title":"Баня среди берёз","width":1600,"height":1200},
+    {"src":"images/photo-3.webp","thumb":"images/thumb-3.webp","title":"Парная","width":1600,"height":1066},
+    {"src":"images/photo-5.webp","thumb":"images/thumb-5.webp","title":"Горячий чан","width":1600,"height":1066},
+    {"src":"images/photo-4.webp","thumb":"images/thumb-4.webp","title":"Комната отдыха","width":1600,"height":1200},
+    {"src":"images/photo-6.webp","thumb":"images/thumb-6.webp","title":"Мангальная зона","width":1600,"height":1200},
+    {"src":"images/photo-1.webp","thumb":"images/thumb-1.webp","title":"Вечер в бане","width":1600,"height":720},
+    {"src":"images/photo-2.webp","thumb":"images/thumb-2.webp","title":"Деревянный сруб","width":1600,"height":1200},
+    {"src":"images/photo-7.webp","thumb":"images/thumb-7.webp","title":"Территория бани","width":1600,"height":1200}
   ]
 }
