@@ -28,7 +28,7 @@ const thumbs=[],cachedPhotos=new Map();
 const photoUrl=photo=>new URL(photo.src,location.origin+'/').href;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const twoDigit=n=>String(n).padStart(2,'0');
-$('galleryCount').textContent='Фото / '+twoDigit(gallery.length);
+$('galleryCount').textContent=gallery.length+' фото';
 function gentleReveal(el,dx=0,duration=340,scale=1){
   if(reducedMotion.matches||!el.animate)return null;
   el.getAnimations().forEach(animation=>animation.cancel());
@@ -75,7 +75,7 @@ gallery.forEach((photo,i)=>{
   if(photo.width&&photo.height){img.width=photo.width;img.height=photo.height}
   const s=document.createElement('span');s.className='gallery-caption';
   const title=document.createElement('span');title.textContent=photo.title;
-  const number=document.createElement('small');number.textContent=twoDigit(i+1);s.append(title,number);
+  s.append(title);
   b.append(img,s);b.onclick=()=>showPhoto(i,b);$('galleryGrid').append(b);
   const thumb=document.createElement('button');thumb.type='button';thumb.className='photo-thumb';thumb.setAttribute('aria-label','Фото '+(i+1)+': '+photo.title);thumb.setAttribute('aria-current','false');
   const mini=img.cloneNode();mini.alt='';mini.loading='eager';mini.decoding='auto';

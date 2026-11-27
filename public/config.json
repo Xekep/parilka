@@ -8,7 +8,7 @@
     "routeUrl": "https://yandex.ru/maps/?ll=29.605%2C60.255&z=13&pt=29.605%2C60.255"
   },
   "phone": "",
-  "heroSlides": ["images/photo-8.webp", "images/photo-5.webp", "images/photo-3.webp", "images/photo-1.webp"],
+  "heroSlides": ["images/photo-7.webp", "images/photo-5.webp", "images/photo-3.webp", "images/photo-1.webp"],
   "gallery": [
     {"src":"images/photo-8.webp","thumb":"images/thumb-8.webp","title":"Баня среди берёз","width":1600,"height":1200},
     {"src":"images/photo-3.webp","thumb":"images/thumb-3.webp","title":"Парная","width":1600,"height":1066},
@@ -17,6 +17,6 @@
     {"src":"images/photo-6.webp","thumb":"images/thumb-6.webp","title":"Мангальная зона","width":1600,"height":1200},
     {"src":"images/photo-1.webp","thumb":"images/thumb-1.webp","title":"Вечер в бане","width":1600,"height":720},
     {"src":"images/photo-2.webp","thumb":"images/thumb-2.webp","title":"Деревянный сруб","width":1600,"height":1200},
-    {"src":"images/photo-7.webp","thumb":"images/thumb-7.webp","title":"Территория бани","width":1600,"height":1200}
+    {"src":"images/photo-7.webp","thumb":"images/thumb-7.webp","title":"Баня в лесу","width":1600,"height":1200}
   ]
 }
