@@ -201,6 +201,17 @@ function renderTariff(type){
   else{const offer=tariff.package;text.append(make('h3','Акция: '+offer.title),make('p','Пн–чт · '+offer.hours+' часа · до '+offer.maxGuests+' гостей'));highlight.append(text,make('strong',money(offer.price)))}
   el.append(highlight,make('p','Именинникам −'+prices.discounts.birthday+'% за '+prices.discounts.birthdayDays+' дней до и после дня рождения (по паспорту). Постоянным клиентам −'+prices.discounts.loyal+'%. Скидки и акции не суммируются, кроме доплаты скидки именинника к утреннему тарифу.','tariff-note'));
 }
+// The desktop rail follows the section currently being viewed.
+const railLinks=[...document.querySelectorAll('.rail-nav a, .rail-book')];
+const railSections=railLinks.map(link=>({link,section:link.hash==='#top'?document.querySelector('.hero'):document.querySelector(link.hash)})).filter(entry=>entry.section);
+function updateRail(){
+  const line=Math.min(innerHeight*.32,200);
+  const active=railSections.filter(({section})=>section.getBoundingClientRect().top<=line).sort((a,b)=>b.section.getBoundingClientRect().top-a.section.getBoundingClientRect().top)[0]??railSections[0];
+  railSections.forEach(entry=>{if(entry===active)entry.link.setAttribute('aria-current','location');else entry.link.removeAttribute('aria-current')});
+}
+let railFrame=0;
+function queueRail(){if(!railFrame)railFrame=requestAnimationFrame(()=>{railFrame=0;updateRail()})}
+addEventListener('scroll',queueRail,{passive:true});addEventListener('resize',queueRail);updateRail();
 const tariffTabs=[...document.querySelectorAll('[data-tariff]')];
 function selectTariff(button,focus=false){
   tariffTabs.forEach(t=>{t.setAttribute('aria-selected',String(t===button));t.tabIndex=t===button?0:-1});
