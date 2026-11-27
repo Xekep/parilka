@@ -7,7 +7,7 @@
   <meta name="description" content="Баня на Степной — загородная баня с горячим чаном в Екатеринбурге, микрорайон Елизавет, ул. Степная, 12В.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-cyrillic.woff2" crossorigin>
-  <link rel="preload" as="image" href="/images/photo-1.webp">
+  <link rel="preload" as="image" href="/images/hero-stepnoy.webp">
   <title>Баня на Степной — Екатеринбург</title>
   <link rel="stylesheet" href="/fonts/inter.css">
   <link rel="stylesheet" href="/minimal.css">
@@ -45,18 +45,8 @@
         </div>
         <div class="hero-meta"><span>От <strong id="heroPrice">1 500 ₽</strong> / час</span><span id="heroDuration">От 3 ч</span></div>
       </div>
-      <div class="hero-visual"><div class="hero-photo" id="heroSlideshow" role="region" aria-label="Фотографии загородной бани">
-        <div class="hero-media" id="heroMedia">
-          <img id="heroImage" class="hero-slide" src="/images/photo-1.webp" alt="Вечер в бане" width="1600" height="720" fetchpriority="high" draggable="false">
-        </div>
-        <div class="hero-slide-controls" id="heroSlideControls" hidden>
-          <div class="hero-slide-info"><span id="heroSlideCaption"></span><strong id="heroSlideCount" aria-live="polite"></strong></div>
-          <div class="hero-slide-nav">
-            <button type="button" id="heroPrev" aria-label="Предыдущая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            <button type="button" id="heroNext" aria-label="Следующая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          </div>
-          <div class="hero-thumbnails" id="heroThumbnails" aria-label="Выбор фотографии"></div>
-        </div>
+      <div class="hero-visual"><div class="hero-media">
+        <img id="heroImage" class="hero-image" src="/images/hero-stepnoy.webp" alt="Баня среди берёз" width="1448" height="1086" fetchpriority="high" draggable="false">
       </div></div>
       </div>
     </section>
@@ -105,20 +95,21 @@
   <div class="mobile-total" id="mobileTotalBar" hidden><div><small>Предварительно</small><strong id="mobileTotal">0 ₽</strong></div><a class="button small" href="#summary">К расчёту</a></div>
   <dialog id="lightbox" aria-labelledby="photoCaption">
     <div class="lightbox-panel">
-      <header class="lightbox-header">
-        <div class="lightbox-title"><h2 id="photoCaption" aria-live="polite"></h2></div>
-        <button type="button" class="lightbox-icon close-photo" id="closePhoto" aria-label="Закрыть галерею" autofocus><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-      </header>
       <div class="lightbox-stage" id="photoStage">
         <img id="largePhoto" class="photo-image" alt="" draggable="false">
         <p class="photo-error" id="photoError" hidden>Не удалось загрузить фотографию. Выберите другой снимок.</p>
       </div>
-      <div class="lightbox-toolbar">
-        <button type="button" class="lightbox-icon" id="prevPhoto" aria-label="Предыдущая фотография"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div class="photo-progress"><strong id="photoCount" aria-live="polite"></strong></div>
-        <button type="button" class="lightbox-icon" id="nextPhoto" aria-label="Следующая фотография"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="lightbox-icon close-photo" id="closePhoto" aria-label="Закрыть галерею" autofocus><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <div class="photo-view-controls">
+        <h2 id="photoCaption" aria-live="polite"></h2>
+        <div class="lightbox-toolbar">
+          <button type="button" class="lightbox-icon" id="prevPhoto" aria-label="Предыдущая фотография"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="photo-progress"><strong id="photoCount" aria-live="polite"></strong></div>
+          <button type="button" class="lightbox-icon" id="nextPhoto" aria-label="Следующая фотография"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div id="photoTicks" class="photo-ticks" aria-hidden="true"></div>
+        <div class="lightbox-thumbnails" id="photoThumbnails" aria-label="Выбор фотографии"></div>
       </div>
-      <div class="lightbox-thumbnails" id="photoThumbnails" aria-label="Выбор фотографии"></div>
     </div>
   </dialog>
 </body>
