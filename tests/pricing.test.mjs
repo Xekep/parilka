@@ -26,6 +26,18 @@ test('package includes one tub and cannot combine with loyalty',()=>{
  assert.equal(result.percent,0);
  assert.equal(cost({date:'2026-11-27',hours:4,package:true}).usePackage,false);
 });
+test('tub add-ons automatically add one tub unless it is included in the package',()=>{
+ const heat=cost({quantities:{heat:1}});
+ assert.equal(heat.quantities.tub,1);
+ assert.equal(heat.total,11500);
+ assert.equal(cost({quantities:{tubScent:1}}).total,11000);
+ assert.equal(cost({quantities:{heat:1,tubScent:1}}).total,13000);
+ assert.equal(cost({quantities:{tub:2,heat:1}}).total,16500);
+ const packageWithAddons=cost({hours:4,package:true,quantities:{heat:1,tubScent:1}});
+ assert.equal(packageWithAddons.total,11500);
+ assert.equal(packageWithAddons.quantities.tub,0);
+ assert.equal(packageWithAddons.selected.some(item=>item.id==='tub'),false);
+});
 test('morning visit must fit fully inside window; birthday can combine',()=>{
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true}).total,8000);
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true,discount:'birthday',quantities:{tea:2}}).total,8100);
@@ -45,4 +57,15 @@ test('Telegram message includes recalculated total, phone and comment; missing c
  assert.match(sent.text,/Чайник чая/);
  assert.match(sent.text,/Итого:/);
  assert.equal(sent.chat_id,'42');
+});
+test('server adds a missing tub to the confirmed booking and uses site name',async()=>{
+ const booking={...base,date:'2099-11-30',quantities:{heat:1}};
+ const request=new Request('http://localhost/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+79991234567',consent:'yes',booking})});
+ let sent;
+ const mock=async(url,options)=>{sent=JSON.parse(options.body);return Response.json({ok:true})};
+ const response=await handleBooking(request,{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'42'},prices,mock,{name:'Баня на Степной',timeZone:'Asia/Yekaterinburg'});
+ assert.equal(response.status,200);
+ assert.match(sent.text,/Баня на Степной/);
+ assert.match(sent.text,/Чан · одна затопка/);
+ assert.match(sent.text,/Подогрев чана/);
 });

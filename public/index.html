@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fafaf8">
-  <meta name="description" content="Загородная баня, горячий чан, отдых на природе. Рассчитайте стоимость и оставьте заявку.">
+  <meta name="description" content="Баня на Степной — загородная баня с горячим чаном в Екатеринбурге, микрорайон Елизавет, ул. Степная, 12В.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-cyrillic.woff2" crossorigin>
   <link rel="preload" as="image" href="/images/photo-7.webp">
-  <title>Лесной жар — загородная баня</title>
+  <title>Баня на Степной — Екатеринбург</title>
   <link rel="stylesheet" href="/fonts/inter.css">
   <link rel="stylesheet" href="/minimal.css">
   <script type="module" src="/app.js"></script>
@@ -17,7 +17,7 @@
   <a class="skip-link" href="#top">Перейти к содержимому</a>
   <header class="header">
     <div class="wrap nav">
-      <a class="brand" href="#top" aria-label="На главную"><strong data-name>Лесной жар</strong><small data-subtitle>Загородная баня</small></a>
+      <a class="brand" href="#top" aria-label="На главную"><strong data-name>Баня на Степной</strong><small data-subtitle>Загородная баня</small></a>
       <nav aria-label="Основная навигация"><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#tariffs">Цены</a><a href="#location">Как добраться</a></nav>
       <div class="nav-actions"><a class="button small" href="#calculator">Забронировать</a><button id="menuButton" class="menu-button" type="button" aria-label="Открыть меню" aria-controls="mobileNav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
     </div>
@@ -28,8 +28,8 @@
       <div class="wrap hero-layout">
       <div class="hero-content">
         <div class="hero-title">
-          <p class="eyebrow">Загородная баня</p>
-          <h1>Баня среди берёз.</h1>
+          <p class="eyebrow" data-location>Екатеринбург · Елизавет</p>
+          <h1 data-name>Баня на Степной</h1>
         </div>
         <div class="hero-copy">
           <p>Парная, горячий чан под открытым небом и время с близкими.</p>
@@ -63,12 +63,12 @@
       <div class="wrap"><div class="section-heading horizontal"><div><h2>Фотографии</h2></div><p class="gallery-count" id="galleryCount"></p></div><div class="gallery" id="galleryGrid"></div></div>
     </section>
     <section id="tariffs" class="section wrap">
-      <div class="section-heading horizontal"><div><h2>Стоимость</h2></div><p>Тариф зависит от даты, длительности и количества гостей.</p></div>
+      <div class="section-heading horizontal"><div><h2>Стоимость</h2></div></div>
       <div class="tabs" role="tablist" aria-label="Период тарифа"><button type="button" role="tab" id="regularTab" aria-controls="tariffBody" aria-selected="true" data-tariff="regular">Обычный тариф</button><button type="button" role="tab" id="holidayTab" aria-controls="tariffBody" aria-selected="false" tabindex="-1" data-tariff="holiday">Декабрь и Новый год</button></div>
       <div id="tariffBody" role="tabpanel" aria-labelledby="regularTab" tabindex="0"></div>
     </section>
     <section id="calculator" class="calc-section section">
-      <div class="wrap"><div class="section-heading horizontal"><div><h2>Рассчитать визит</h2></div><p>Выберите дату, время и количество гостей. Добавьте нужные услуги.</p></div>
+      <div class="wrap"><div class="section-heading horizontal"><div><h2>Рассчитать визит</h2></div></div>
       <div class="calculator">
         <div class="calc-inputs">
           <div class="calc-block"><div class="block-heading"><span class="step">1</span><h3>Когда и кто приезжает</h3></div>
@@ -80,7 +80,7 @@
             <label class="check" id="holidayOverrideLabel" hidden><input type="checkbox" id="holidayOverride"> Считать дату праздничным днём</label>
             <label class="promo" id="packageRow" hidden><input type="checkbox" id="package"><span><b id="packageLabel">Акция · баня + чан</b><small id="packageHint"></small></span></label>
           </div>
-          <div class="calc-block"><div class="block-heading"><span class="step">2</span><h3>Добавьте услуги</h3></div><p class="muted">Нажимайте + или −, чтобы выбрать количество.</p><div id="services"></div></div>
+          <div class="calc-block"><div class="block-heading"><span class="step">2</span><h3>Дополнительные услуги</h3></div><div id="services"></div></div>
           <div class="calc-block"><div class="block-heading"><span class="step">3</span><h3>Скидки</h3></div><div class="radio-list"><label><input type="radio" name="discount" value="none" checked> Без скидки</label><label><input type="radio" name="discount" value="birthday"> Именинник <span id="birthdayDiscount"></span></label><label><input type="radio" name="discount" value="loyal"> Постоянный клиент <span id="loyalDiscount"></span></label></div><label class="check" id="morningRow" hidden><input type="checkbox" id="morning" checked> Применить утренний тариф</label><p class="muted" id="discountHint"></p></div>
         </div>
         <aside class="summary" id="summary"><div class="summary-top"><p class="eyebrow dark">Ваш отдых</p><h3>Предварительный расчёт</h3><p id="summaryDate" class="muted"></p></div><div id="summaryLines" class="summary-lines"></div><div class="total"><span>Итого</span><strong id="total" aria-live="polite">0 ₽</strong></div><p class="muted">Стоимость предварительная. Доступность времени и окончательную стоимость подтвердит администратор.</p><a class="button full" href="#booking">Оставить заявку</a><button class="text-button" id="reset" type="button">Сбросить расчёт</button></aside>
@@ -92,7 +92,7 @@
     </section>
     <section id="location" class="location-section section"><div class="wrap location-grid"><div><h2>Как добраться</h2><p class="address" id="address"></p><p id="demoAddress" class="muted" hidden>Условное местоположение для демонстрации сайта. Точный адрес будет уточнён.</p><a class="button outline" id="route" target="_blank" rel="noopener noreferrer">Открыть на карте</a><p id="contactPhone"></p></div><div class="map"><iframe id="map" title="Карта местоположения бани" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div></section>
   </main>
-  <footer><div class="wrap footer"><a class="brand" href="#top"><strong data-name>Лесной жар</strong><small data-subtitle>Загородная баня</small></a><span>© <span id="year"></span></span><a class="text-link" href="#calculator">Забронировать</a></div></footer>
+  <footer><div class="wrap footer"><a class="brand" href="#top"><strong data-name>Баня на Степной</strong><small data-subtitle>Загородная баня</small></a><span>© <span id="year"></span></span><a class="text-link" href="#calculator">Забронировать</a></div></footer>
   <div class="mobile-total" id="mobileTotalBar" hidden><div><small>Предварительно</small><strong id="mobileTotal">0 ₽</strong></div><a class="button small" href="#summary">К расчёту</a></div>
   <dialog id="lightbox" aria-labelledby="photoCaption">
     <div class="lightbox-panel">

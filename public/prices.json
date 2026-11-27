@@ -4,7 +4,7 @@
     "minHours": 3,
     "weekday": [{"maxGuests":4,"hourly":1500},{"maxGuests":10,"hourly":2000},{"maxGuests":null,"hourly":2000,"perGuest":200}],
     "weekend": [{"maxGuests":4,"hourly":2000},{"maxGuests":10,"hourly":2500},{"maxGuests":null,"hourly":2500,"perGuest":200}],
-    "package": {"title":"Баня + чан","price":8000,"hours":4,"maxGuests":8,"days":[1,2,3,4]}
+    "package": {"title":"Баня + чан","price":8000,"hours":4,"maxGuests":8,"days":[1,2,3,4],"included":["tub"]}
   },
   "holiday": {
     "from": "2026-12-01",
@@ -19,8 +19,8 @@
   "groups":[
     {"title":"Горячий чан","icon":"✧","items":[
       {"id":"tub","name":"Чан · одна затопка (2–3 часа)","price":5000},
-      {"id":"heat","name":"Подогрев чана","price":2000},
-      {"id":"tubScent","name":"Пихта и грейпфрут в чан","price":1500}
+      {"id":"heat","name":"Подогрев чана","price":2000,"requires":"tub"},
+      {"id":"tubScent","name":"Пихта и грейпфрут в чан","price":1500,"requires":"tub"}
     ]},
     {"title":"Аренда и текстиль","icon":"◫","items":[
       {"id":"robe","name":"Халат","price":300},

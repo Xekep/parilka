@@ -1,9 +1,11 @@
 import {money,getContext,calculate} from './pricing.mjs';
 const $=id=>document.getElementById(id);
 const [config,prices]=await Promise.all([fetch('/config.json').then(r=>r.json()),fetch('/prices.json').then(r=>r.json())]);
-document.title=config.name+' — '+config.subtitle;
+document.title=config.name+' — '+(config.locationLabel||config.subtitle);
+document.querySelector('meta[name="description"]').content=config.name+' — '+config.subtitle.toLowerCase()+', горячий чан и отдых на природе. '+config.address+'.';
 document.querySelectorAll('[data-name]').forEach(el=>el.textContent=config.name);
 document.querySelectorAll('[data-subtitle]').forEach(el=>el.textContent=config.subtitle);
+document.querySelectorAll('[data-location]').forEach(el=>el.textContent=config.locationLabel||config.subtitle);
 $('address').textContent=config.address;$('demoAddress').hidden=!config.demoAddress;
 $('map').src=config.map.embedUrl;$('route').href=config.map.routeUrl;
 if(config.phone){const a=document.createElement('a');a.href='tel:'+config.phone;a.textContent=config.phone;$('contactPhone').append(a);}
@@ -180,7 +182,7 @@ if(!reducedMotion.matches&&typeof IntersectionObserver==='function'){
   document.querySelectorAll('.experience article,.gallery button,.section-heading').forEach((el,index)=>{el.dataset.revealIndex=String(index%4);revealObserver.observe(el)});
 }
 const dformat=date=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'));
-const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:config.timeZone||'Asia/Yekaterinburg',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function make(tag,text,classname){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(classname)e.className=classname;return e}
 function renderTariff(type){
   const tariff=prices[type],holiday=type==='holiday';const el=$('tariffBody');el.replaceChildren();
@@ -214,12 +216,19 @@ tariffTabs.forEach((button,index)=>{
 });
 renderTariff('regular');
 const quantities={};const serviceElements=new Map();
+const allServices=prices.groups.flatMap(group=>group.items);
+function clearDependants(id){
+  // Removing the base service also removes options that cannot be used without it.
+  for(const item of allServices)if(item.requires===id&&quantities[item.id]>0){
+    quantities[item.id]=0;clearDependants(item.id);
+  }
+}
 for(const [index,group] of prices.groups.entries()){
   const detail=make('details',undefined,'services-group');detail.open=index===0;
   const summary=make('summary',group.title);detail.append(summary);
   for(const item of group.items){quantities[item.id]=0;
     const row=make('div',undefined,'service-row'), counter=make('div',undefined,'counter'),output=make('output','0'),minus=make('button','−'),plus=make('button','+');minus.type=plus.type='button';minus.setAttribute('aria-label','Убрать: '+item.name);plus.setAttribute('aria-label','Добавить: '+item.name);
-    minus.onclick=()=>{quantities[item.id]=Math.max(0,quantities[item.id]-1);update()};plus.onclick=()=>{quantities[item.id]=Math.min(100,quantities[item.id]+1);update()};
+    minus.onclick=()=>{quantities[item.id]=Math.max(0,quantities[item.id]-1);if(quantities[item.id]===0)clearDependants(item.id);update()};plus.onclick=()=>{quantities[item.id]=Math.min(100,quantities[item.id]+1);update()};
     counter.append(minus,output,plus);row.append(make('span',item.name),make('strong',money(item.price)),counter);detail.append(row);serviceElements.set(item.id,{row,output,minus,plus});
   }
   $('services').append(detail);
@@ -239,17 +248,18 @@ function update(){
   for(const field of [$('guests'),$('hours')])field.value=Math.max(Number(field.min),Math.min(Number(field.max),Math.floor(Number(field.value)||Number(field.min))));
   const eligible=!ctx.seasonal&&prices.regular.package.days.includes(ctx.day)&&+$('guests').value<=prices.regular.package.maxGuests;
   $('packageRow').hidden=!eligible;if(!eligible)$('package').checked=false;
-  if($('package').checked){$('hours').value=prices.regular.package.hours;quantities.tub=0;}
+  if($('package').checked){$('hours').value=prices.regular.package.hours;for(const id of prices.regular.package.included??['tub'])quantities[id]=0;}
   $('hours').disabled=$('package').checked;
   document.querySelectorAll('[data-change]').forEach(b=>{const [id,delta]=b.dataset.change.split(':');const field=$(id);b.disabled=field.disabled||(Number(delta)<0?Number(field.value)<=Number(field.min):Number(field.value)>=Number(field.max))});
   current=calculate(prices,state());
+  Object.assign(quantities,current.quantities);
   $('seasonBadge').textContent=(current.seasonal?'Праздничный тариф · ':'Обычный тариф · ')+(current.weekend?'Пт–Вс / праздники':'Пн–чт');
-  $('minHint').textContent='Минимальная аренда — '+current.minHours+' ч. '+(current.seasonal?'Действует праздничный прайс.':'Цены по обычному прайсу.');
+  $('minHint').textContent='Минимальная аренда — '+current.minHours+' ч.';
   $('holidayOverrideLabel').hidden=!current.seasonal||ctx.weekend&&!$('holidayOverride').checked;
   $('packageLabel').textContent='Акция · '+prices.regular.package.title.toLowerCase()+' за '+money(prices.regular.package.price);
   $('morningRow').hidden=!current.morningEligible||current.choice==='loyal';
   $('discountHint').textContent=current.usePackage?'Скидки не применяются к акции «баня + чан».':current.morning?'Утренний тариф действует, если визит полностью укладывается в '+prices.holiday.morning.from+':00–'+prices.holiday.morning.until+':00. Имениннику ещё −'+prices.holiday.morning.birthdayExtra+' п.п. на аренду.':'Скидка применяется к аренде бани. Именинникам — '+prices.discounts.birthdayDays+' дней до и после по паспорту. Скидки и акции не суммируются.';
-  for(const [id,e] of serviceElements){const disabled=current.usePackage&&id==='tub';e.output.value=disabled?'✓':quantities[id];e.minus.disabled=disabled||quantities[id]===0;e.plus.disabled=disabled||quantities[id]===100;e.row.classList.toggle('disabled',disabled);}
+  for(const [id,e] of serviceElements){const disabled=current.included.includes(id);e.output.value=disabled?'✓':quantities[id];e.minus.disabled=disabled||quantities[id]===0;e.plus.disabled=disabled||quantities[id]===100;e.row.classList.toggle('disabled',disabled);}
   $('summaryDate').textContent=dformat(current.date)+' · '+current.start+' · '+current.guests+' чел.';
   $('summaryLines').replaceChildren(...current.lines.map(line=>{const row=make('div',undefined,'summary-line'+(line.discount?' discount':''));row.append(make('span',line.name),make('b',(line.price<0?'−':'')+money(Math.abs(line.price))));return row}));
   $('total').textContent=money(current.total);

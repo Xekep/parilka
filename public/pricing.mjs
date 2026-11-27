@@ -5,6 +5,23 @@ export function getContext(prices, date, holidayOverride=false) {
   const weekend=day===0||day>=5||(seasonal&&(prices.holiday.holidayDates.includes(date)||holidayOverride));
   return {seasonal,day,weekend,tariff:seasonal?prices.holiday:prices.regular};
 }
+export function normalizeQuantities(prices,inputQuantities={},included=[]){
+  const items=prices.groups.flatMap(group=>group.items);
+  const includedIds=new Set(included);
+  const quantities=Object.fromEntries(items.map(item=>[item.id,includedIds.has(item.id)?0:Math.min(100,Math.max(0,Math.floor(Number(inputQuantities?.[item.id])||0)))]));
+  // Add one required service when a paid add-on is selected without it.
+  // Included package services satisfy the dependency without an extra charge.
+  for(let pass=0;pass<items.length;pass++){
+    let changed=false;
+    for(const item of items){
+      if(quantities[item.id]>0&&item.requires&&Object.hasOwn(quantities,item.requires)&&!includedIds.has(item.requires)&&quantities[item.requires]===0){
+        quantities[item.requires]=1;changed=true;
+      }
+    }
+    if(!changed)break;
+  }
+  return quantities;
+}
 export function calculate(prices,input) {
   const date=String(input.date), start=String(input.start);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(new Date(date+'T12:00:00').getTime())||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start))throw new Error('Укажите дату и время');
@@ -14,6 +31,8 @@ export function calculate(prices,input) {
   const pkg=prices.regular.package;
   const eligiblePackage=!seasonal&&pkg.days.includes(day)&&guests<=pkg.maxGuests;
   const usePackage=Boolean(input.package)&&eligiblePackage&&hours===pkg.hours;
+  const included=usePackage?(pkg.included??['tub']):[];
+  const quantities=normalizeQuantities(prices,input.quantities,included);
   const tier=tariff[weekend?'weekend':'weekday'].find(t=>t.maxGuests===null||guests<=t.maxGuests);
   const hourPrice=tier.hourly+(tier.perGuest||0)*guests;
   const rental=usePackage?pkg.price:hourPrice*hours;
@@ -27,9 +46,9 @@ export function calculate(prices,input) {
   if(discount) lines.push({name:morning?'Утренний тариф'+(choice==='birthday'?' + именинник':'')+' · −'+percent+'%':(choice==='birthday'?'Именинник':'Постоянный клиент')+' · −'+percent+'%',price:-discount,discount:true});
   const selected=[];
   for(const group of prices.groups)for(const item of group.items){
-    const quantity=item.id==='tub'&&usePackage?0:Math.min(100,Math.max(0,Math.floor(Number(input.quantities?.[item.id])||0)));
+    const quantity=quantities[item.id];
     if(quantity){selected.push({id:item.id,name:item.name,quantity,price:item.price*quantity});lines.push({name:item.name+' × '+quantity,price:item.price*quantity});}
   }
   const total=lines.reduce((sum,line)=>sum+line.price,0);
-  return {date,start,guests,hours,seasonal,weekend,eligiblePackage,usePackage,morningEligible,morning,percent,choice,selected,lines,total,hourPrice,minHours:tariff.minHours};
+  return {date,start,guests,hours,seasonal,weekend,eligiblePackage,usePackage,included,quantities,morningEligible,morning,percent,choice,selected,lines,total,hourPrice,minHours:tariff.minHours};
 }

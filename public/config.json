@@ -1,11 +1,13 @@
 {
-  "name": "Лесной жар",
+  "name": "Баня на Степной",
   "subtitle": "Загородная баня",
-  "address": "Ленинградская область, посёлок Рощино",
-  "demoAddress": true,
+  "locationLabel": "Екатеринбург · Елизавет",
+  "address": "Екатеринбург, микрорайон Елизавет, ул. Степная, 12В",
+  "timeZone": "Asia/Yekaterinburg",
+  "demoAddress": false,
   "map": {
-    "embedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=29.56%2C60.23%2C29.65%2C60.28&layer=mapnik&marker=60.255%2C29.605",
-    "routeUrl": "https://yandex.ru/maps/?ll=29.605%2C60.255&z=13&pt=29.605%2C60.255"
+    "embedUrl": "https://yandex.ru/map-widget/v1/?ll=60.601526%2C56.720977&mode=search&oid=36997974847&ol=biz&z=16",
+    "routeUrl": "https://yandex.ru/maps/org/banya_na_stepnoy/36997974847/"
   },
   "phone": "",
   "heroSlides": ["images/photo-7.webp", "images/photo-5.webp", "images/photo-3.webp", "images/photo-1.webp"],

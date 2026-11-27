@@ -14,7 +14,7 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/booking'){
       const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>20000){res.writeHead(413);res.end();return}chunks.push(chunk)}
       const request=new Request(url,{method:req.method,headers:req.headers,body:['GET','HEAD'].includes(req.method)?undefined:Buffer.concat(chunks)});
-      response=await handleBooking(request,process.env,JSON.parse(await readFile('public/prices.json','utf8')));
+      response=await handleBooking(request,process.env,JSON.parse(await readFile('public/prices.json','utf8')),fetch,JSON.parse(await readFile('public/config.json','utf8')));
     }else{
       const path=resolve(publicDir,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
       if(!path.startsWith(publicDir+'\\')&&!path.startsWith(publicDir+'/')){res.writeHead(404);res.end();return}
