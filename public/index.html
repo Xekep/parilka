@@ -55,12 +55,13 @@
             <button type="button" id="heroPrev" aria-label="Предыдущая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button type="button" id="heroNext" aria-label="Следующая фотография на главной"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
+          <div class="hero-thumbnails" id="heroThumbnails" aria-label="Выбор фотографии"></div>
         </div>
       </div></div>
       </div>
     </section>
     <section id="about" class="section wrap">
-      <div class="section-heading horizontal"><div><h2>Отдых в своём ритме</h2></div><p>Место для семейных вечеров, встреч с друзьями и особых поводов.</p></div>
+      <div class="section-heading horizontal"><div><h2>Отдых в своём ритме</h2></div><p>Место для семейных вечеров и встреч с друзьями.</p></div>
       <div class="experience">
         <article><img src="/images/photo-3.webp" alt="Гости в деревянной парной с вениками" width="1600" height="1066" loading="lazy"><div class="experience-text"><h3>Русская баня</h3><p>Деревянная парная, берёзовые, пихтовые и дубовые веники.</p></div></article>
         <article><img src="/images/photo-5.webp" alt="Деревянный чан с пихтой и грейпфрутом" width="1600" height="1066" loading="lazy"><div class="experience-text"><h3>Горячий чан</h3><p>Тёплая вода на свежем воздухе. По желанию — пихта и грейпфрут.</p></div></article>
@@ -109,7 +110,7 @@
         <button type="button" class="lightbox-icon close-photo" id="closePhoto" aria-label="Закрыть галерею" autofocus><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </header>
       <div class="lightbox-stage" id="photoStage">
-        <img id="largePhoto" alt="" draggable="false">
+        <img id="largePhoto" class="photo-image" alt="" draggable="false">
         <p class="photo-error" id="photoError" hidden>Не удалось загрузить фотографию. Выберите другой снимок.</p>
       </div>
       <div class="lightbox-toolbar">

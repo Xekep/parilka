@@ -24,17 +24,41 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mobileNav.hidden){
 matchMedia('(min-width: 961px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
 
 const gallery=Array.isArray(config.gallery)?config.gallery.filter(p=>p&&p.src&&p.title):[];
-const dialog=$('lightbox'),largePhoto=$('largePhoto'),thumbStrip=$('photoThumbnails'),stage=$('photoStage');
+const dialog=$('lightbox'),thumbStrip=$('photoThumbnails'),stage=$('photoStage');
+let largePhoto=$('largePhoto');
 let photoIndex=0, opener=null,gesture=null,photoRevision=0;
 const thumbs=[],cachedPhotos=new Map();
 const photoUrl=photo=>new URL(photo.src,location.origin+'/').href;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const twoDigit=n=>String(n).padStart(2,'0');
 $('galleryCount').textContent=gallery.length+' фото';
-function gentleReveal(el,dx=0,duration=340,scale=1){
-  if(reducedMotion.matches||!el.animate)return null;
-  el.getAnimations().forEach(animation=>animation.cancel());
-  return el.animate([{opacity:.24,transform:'translate3d('+dx+'px,0,0) scale('+scale+')'},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration,easing:'cubic-bezier(.22,.85,.3,1)'});
+// A small vertically moving frame expands to fill the viewport. The photo
+// inside briefly stretches independently, then settles at its natural ratio.
+function slideLayer(image){return image.closest('.zoom-layer')||image}
+function settleSlide(container,active){
+  const keep=slideLayer(active);
+  for(const layer of [...container.children]){
+    if(layer===keep){layer.getAnimations().forEach(a=>a.cancel());active.getAnimations().forEach(a=>a.cancel())}
+    else if(layer.matches('img,.zoom-layer'))layer.remove();
+  }
+}
+function zoomReplace(container,outgoing,incoming,direction){
+  settleSlide(container,outgoing);
+  const previous=slideLayer(outgoing);
+  const frame=document.createElement('div');frame.className='zoom-layer';frame.append(incoming);
+  container.append(frame);
+  if(reducedMotion.matches||!frame.animate){previous.remove();return}
+  const sign=direction<0?-1:1;
+  const motion=frame.animate([
+    {transform:'translateY('+(sign*64)+'%) scale(.12)',opacity:.85,offset:0,easing:'cubic-bezier(.15,.85,.3,1)'},
+    {transform:'translateY(0) scale(.42)',opacity:1,offset:.40,easing:'cubic-bezier(.76,0,.24,1)'},
+    {transform:'translateY(0) scale(1)',opacity:1,offset:1}
+  ],{duration:1150,easing:'linear'});
+  incoming.animate([
+    {transform:'scaleY(3.1)',offset:0},{transform:'scaleY(1)',offset:.40},{transform:'scaleY(1)',offset:1}
+  ],{duration:1150,easing:'linear'});
+  previous.animate([{filter:'brightness(1)'},{filter:'brightness(.62)',offset:.42},{filter:'brightness(.75)'}],{duration:1150,fill:'forwards'});
+  motion.finished.then(()=>previous.remove(),()=>previous.remove());
 }
 function preloadPhoto(index){
   if(!gallery.length)return;
@@ -46,7 +70,7 @@ function centerThumb(index){
   const left=thumb.offsetLeft-(thumbStrip.clientWidth-thumb.clientWidth)/2;
   thumbStrip.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
-function showPhoto(i,from=null){
+async function showPhoto(i,from=null){
   if(!gallery.length)return;
   const direction=Math.sign(i-photoIndex),wasOpen=dialog.open,revision=++photoRevision;
   photoIndex=(i+gallery.length)%gallery.length;
@@ -54,10 +78,10 @@ function showPhoto(i,from=null){
   $('photoCaption').textContent=photo.title;
   $('photoCount').textContent=(photoIndex+1)+' / '+gallery.length;
   $('photoError').hidden=true;largePhoto.hidden=false;
-  largePhoto.alt=photo.title;
-  largePhoto.getAnimations().forEach(animation=>animation.cancel());
-  if(photo.width&&photo.height){largePhoto.width=photo.width;largePhoto.height=photo.height}else{largePhoto.removeAttribute('width');largePhoto.removeAttribute('height')}
-  largePhoto.src=photoUrl(photo);
+  const incoming=wasOpen&&direction?new Image():largePhoto;
+  incoming.className='photo-image';incoming.draggable=false;incoming.alt=photo.title;
+  if(photo.width&&photo.height){incoming.width=photo.width;incoming.height=photo.height}else{incoming.removeAttribute('width');incoming.removeAttribute('height')}
+  incoming.src=photoUrl(photo);
   thumbs.forEach((thumb,index)=>thumb.setAttribute('aria-current',String(index===photoIndex)));
   if(!dialog.open){
     opener=from||document.activeElement;
@@ -65,11 +89,15 @@ function showPhoto(i,from=null){
     dialog.showModal();
     $('closePhoto').focus({preventScroll:true});
   }
-  if(wasOpen&&direction){
-    largePhoto.decode().then(()=>{if(dialog.open&&revision===photoRevision)gentleReveal(largePhoto,22*direction,310,1.012)}).catch(()=>{});
-  }
   requestAnimationFrame(()=>centerThumb(photoIndex));
   preloadPhoto(photoIndex-1);preloadPhoto(photoIndex+1);
+  if(incoming!==largePhoto){
+    try{await incoming.decode()}catch{if(revision===photoRevision){largePhoto.hidden=true;$('photoError').hidden=false}return}
+    if(!dialog.open||revision!==photoRevision)return;
+    const outgoing=largePhoto;outgoing.removeAttribute('id');outgoing.setAttribute('aria-hidden','true');
+    incoming.id='largePhoto';largePhoto=incoming;
+    zoomReplace(stage,outgoing,incoming,direction);
+  }
 }
 gallery.forEach((photo,i)=>{
   const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Увеличить: '+photo.title);b.setAttribute('aria-haspopup','dialog');
@@ -88,11 +116,11 @@ gallery.forEach((photo,i)=>{
 if(!gallery.length){$('galleryGrid').textContent='Фотографии скоро появятся.'}
 $('prevPhoto').disabled=$('nextPhoto').disabled=gallery.length<2;
 $('closePhoto').onclick=()=>dialog.close();$('prevPhoto').onclick=()=>showPhoto(photoIndex-1);$('nextPhoto').onclick=()=>showPhoto(photoIndex+1);
-largePhoto.addEventListener('error',()=>{largePhoto.hidden=true;$('photoError').hidden=false});
+stage.addEventListener('error',event=>{if(event.target===largePhoto){largePhoto.hidden=true;$('photoError').hidden=false}},true);
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 dialog.addEventListener('close',()=>{
   document.documentElement.classList.remove('lightbox-open');gesture=null;photoRevision++;
-  largePhoto.getAnimations().forEach(animation=>animation.cancel());
+  settleSlide(stage,largePhoto);
   if(opener instanceof HTMLElement&&opener.isConnected)opener.focus({preventScroll:true});
   opener=null;
 });
@@ -118,9 +146,11 @@ const configuredHero=Array.isArray(config.heroSlides)?config.heroSlides.map(src=
 const heroSlides=configuredHero.length?configuredHero:gallery.slice(0,4);
 const heroMedia=$('heroMedia'),heroControls=$('heroSlideControls');
 let heroImage=$('heroImage'),heroIndex=0,heroWanted=0,heroRevision=0,heroGesture=null;
+const heroThumbs=[];
 function heroCaption(index){
   $('heroSlideCaption').textContent=heroSlides[index].title;
   $('heroSlideCount').textContent=twoDigit(index+1)+' / '+twoDigit(heroSlides.length);
+  heroThumbs.forEach((thumb,i)=>thumb.setAttribute('aria-current',String(i===index)));
 }
 function warmHero(index){
   if(!heroSlides.length)return;
@@ -140,16 +170,20 @@ async function changeHero(index,direction){
   try{await incoming.decode()}catch{if(revision===heroRevision)heroWanted=heroIndex;return}
   if(revision!==heroRevision)return;
   const outgoing=heroImage;
-  outgoing.getAnimations().forEach(animation=>animation.cancel());
   outgoing.removeAttribute('id');outgoing.setAttribute('aria-hidden','true');
-  incoming.id='heroImage';heroMedia.append(incoming);heroImage=incoming;
+  incoming.id='heroImage';heroImage=incoming;
   heroIndex=target;heroCaption(target);
-  const animation=gentleReveal(incoming,Math.sign(direction)*28,510,1.025);
-  if(animation)animation.finished.then(()=>outgoing.remove(),()=>outgoing.remove());
-  else outgoing.remove();
+  zoomReplace(heroMedia,outgoing,incoming,direction);
   warmHero(target-1);warmHero(target+1);
 }
 if(heroSlides.length){
+  heroSlides.forEach((photo,index)=>{
+    const thumb=document.createElement('button'),img=new Image();
+    thumb.type='button';thumb.setAttribute('aria-label','Фото '+(index+1)+': '+photo.title);
+    img.src=new URL(photo.thumb||photo.src,location.origin+'/').href;img.alt='';img.draggable=false;
+    thumb.append(img);thumb.addEventListener('click',()=>changeHero(index,index>=heroWanted?1:-1));
+    $('heroThumbnails').append(thumb);heroThumbs.push(thumb);
+  });
   const first=heroSlides[0];heroImage.src=photoUrl(first);heroImage.alt=first.title;
   if(first.width&&first.height){heroImage.width=first.width;heroImage.height=first.height}
   heroCaption(0);heroControls.hidden=heroSlides.length<2;
