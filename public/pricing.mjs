@@ -14,6 +14,7 @@ export function getContext(prices, date, holidayOverride=false) {
   return {seasonal,day,weekend,rateKey,hasCalendar,tariff:seasonal?prices.holiday:prices.regular};
 }
 export const serviceUnitPrice=(item,rateKey)=>item.rates?.[rateKey]??item.price;
+export const serviceQuantityLimit=id=>id==='tub'?1:100;
 export function rentalHourlyRate(prices,seasonal,weekend,guests){
   const tariff=seasonal?prices.holiday:prices.regular;
   const tier=tariff[weekend?'weekend':'weekday'].find(t=>t.maxGuests===null||guests<=t.maxGuests);
@@ -36,7 +37,7 @@ export function rentalRateComparison(prices,result){
 export function normalizeQuantities(prices,inputQuantities={},included=[]){
   const items=prices.groups.flatMap(group=>group.items);
   const includedIds=new Set(included);
-  const quantities=Object.fromEntries(items.map(item=>[item.id,includedIds.has(item.id)?0:Math.min(100,Math.max(0,Math.floor(Number(inputQuantities?.[item.id])||0)))]));
+  const quantities=Object.fromEntries(items.map(item=>[item.id,includedIds.has(item.id)?0:Math.min(serviceQuantityLimit(item.id),Math.max(0,Math.floor(Number(inputQuantities?.[item.id])||0)))]));
   // Add one required service when a paid add-on is selected without it.
   // Included package services satisfy the dependency without an extra charge.
   for(let pass=0;pass<items.length;pass++){

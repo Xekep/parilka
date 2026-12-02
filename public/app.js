@@ -1,4 +1,4 @@
-import {money,getContext,calculate,serviceUnitPrice,rentalRateComparison,MAX_GUESTS} from './pricing.mjs';
+import {money,getContext,calculate,serviceUnitPrice,serviceQuantityLimit,rentalRateComparison,MAX_GUESTS} from './pricing.mjs';
 const $=id=>document.getElementById(id);
 const [config,prices]=await Promise.all([fetch('/config.json').then(r=>r.json()),fetch('/prices.json').then(r=>r.json())]);
 document.title=config.name+' — '+(config.locationLabel||config.subtitle);
@@ -215,7 +215,7 @@ for(const [index,group] of prices.groups.entries()){
   const summary=make('summary',group.title);detail.append(summary);
   for(const item of group.items){quantities[item.id]=0;
     const row=make('div',undefined,'service-row'), counter=make('div',undefined,'counter'),output=make('output','0'),minus=make('button','−'),plus=make('button','+');minus.type=plus.type='button';minus.setAttribute('aria-label','Убрать: '+item.name);plus.setAttribute('aria-label','Добавить: '+item.name);
-    minus.onclick=()=>{quantities[item.id]=Math.max(0,quantities[item.id]-1);if(quantities[item.id]===0)clearDependants(item.id);update()};plus.onclick=()=>{quantities[item.id]=Math.min(100,quantities[item.id]+1);update()};
+    minus.onclick=()=>{quantities[item.id]=Math.max(0,quantities[item.id]-1);if(quantities[item.id]===0)clearDependants(item.id);update()};plus.onclick=()=>{quantities[item.id]=Math.min(serviceQuantityLimit(item.id),quantities[item.id]+1);update()};
     const amount=make('strong',money(item.price));counter.append(minus,output,plus);row.append(make('span',item.name),amount,counter);detail.append(row);serviceElements.set(item.id,{row,output,minus,plus,amount,item});
   }
   $('services').append(detail);
@@ -259,7 +259,7 @@ function update(){
   const discountNote=prices.discounts.birthday===prices.discounts.loyal?'Именинникам и постоянным клиентам — скидка '+prices.discounts.birthday+'%.':'Именинникам — скидка '+prices.discounts.birthday+'%, постоянным клиентам — '+prices.discounts.loyal+'%.';
   const morningInfo=current.seasonal?' Утренний тариф: −'+prices.holiday.morning.discount+'% при визите полностью с '+String(prices.holiday.morning.from).padStart(2,'0')+':00 до '+String(prices.holiday.morning.until).padStart(2,'0')+':00.':'';
   $('discountHint').textContent=discountNote+' Скидку подтверждает администратор.'+(current.usePackage?' С акцией не суммируется.':morningInfo+(current.morning?' Именинникам на утреннем тарифе — дополнительно '+prices.holiday.morning.birthdayExtra+'%.':''));
-  for(const [id,e] of serviceElements){const disabled=current.included.includes(id);e.amount.textContent=money(serviceUnitPrice(e.item,current.rateKey));e.output.value=disabled?'✓':quantities[id];e.minus.disabled=disabled||quantities[id]===0;e.plus.disabled=disabled||quantities[id]===100;e.row.classList.toggle('disabled',disabled);}
+  for(const [id,e] of serviceElements){const disabled=current.included.includes(id);e.amount.textContent=money(serviceUnitPrice(e.item,current.rateKey));e.output.value=disabled?'✓':quantities[id];e.minus.disabled=disabled||quantities[id]===0;e.plus.disabled=disabled||quantities[id]>=serviceQuantityLimit(id);e.row.classList.toggle('disabled',disabled);}
   $('summaryDate').textContent=dformat(current.date)+' · '+current.start+' · '+current.guests+' чел.';
   $('summaryLines').replaceChildren(...current.lines.map(line=>{const row=make('div',undefined,'summary-line'+(line.discount?' discount':''));row.append(make('span',line.name),make('b',(line.price<0?'−':'')+money(Math.abs(line.price))));return row}));
   $('total').textContent=money(current.total);
