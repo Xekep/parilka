@@ -98,14 +98,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .rail-book:hover,.rail-book[aria-current] { border-color: var(--accent); }
   .rail-book svg { width: 21px; height: 21px; }
   .hero-layout { display: flex; align-items: center; min-height: max(620px,100svh); isolation: isolate; }
-  .hero-content { width: min(560px,49%); margin-left: var(--gutter); padding: 48px 0 80px; }
-  .hero h1 { font-size: clamp(3.3rem,5.5vw,5.5rem); max-width: 470px; line-height: 1.03; text-wrap: balance; }
+  .hero-content { width: min(760px,64%); margin-left: var(--gutter); padding: 48px 0 80px; }
+  .hero h1 { font-size: clamp(3.3rem,5.15vw,5.5rem); max-width: none; line-height: 1.03; text-wrap: pretty; }
   .hero-title .eyebrow { margin-bottom: 24px; }
-  .hero-copy p { font-size: 1.12rem; max-width: 345px; }
-  .hero-meta { margin-top: 36px; }
+  .hero-copy p { font-size: 1.12rem; max-width: 580px; }
+  .hero-meta { margin-top: 36px; max-width: 550px; gap: 20px; }
+  .hero-meta span+span::before { margin-right: 20px; }
   .hero-visual { position: absolute; inset: 0; z-index: 0; }
   .hero-media { position: absolute; inset: 0 0 0 20%; height: auto; }
-  .hero-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg,#141512 0%,#141512ed 14%,#141512bd 30%,#14151238 54%,#14151200 80%),linear-gradient(0deg,#1415129c 0%,transparent 24%); }
+  .hero-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg,#141512 0%,#141512ed 14%,#141512bf 36%,#14151238 61%,#14151200 84%),linear-gradient(0deg,#1415129c 0%,transparent 24%); }
   .hero-image { object-position: 65% center; }
   .summary { top: 26px; }
 }
@@ -115,7 +116,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .rail-nav a { padding-block: 3px; font-size: .78rem; }
 }
 @media (min-width:761px) and (max-width:960px) {
-  .hero-layout { width: calc(100% - var(--gutter)*2); gap: 26px; }
+  .hero-layout { width: calc(100% - var(--gutter)*2); gap: 26px; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); }
   .hero { padding: 42px 0 27px; }
 }
 @media (max-width:760px) {

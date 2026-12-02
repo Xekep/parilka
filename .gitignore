@@ -2,6 +2,8 @@ dist/
 node_modules/
 .env
 .env.local
+server/telegram-recipients.json
+runtime-cache/
 *.tar
 *.tar.gz
 .playwright-cli/

@@ -186,6 +186,8 @@ textarea { resize: vertical; }
 .booking>div>p:not(.eyebrow) { margin-top: 18px; color: var(--muted); line-height: 1.6; max-width: 375px; }
 .booking-mini { border-block: 1px solid var(--line); color: var(--muted); font-size: .91rem; padding: 14px 0; margin-top: 25px; overflow-wrap: anywhere; }
 .booking form { display: grid; gap: 17px; min-width: 0; }
+#bookingCaptcha { min-width: 0; max-width: 100%; }
+#bookingCaptcha[hidden] { display: none; }
 .booking form .check { display: flex; flex-direction: row; font-weight: 400; margin: 0; }
 .trap { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; opacity: 0 !important; }
 .form-msg { padding: 12px 13px; background: #e7eee4; color: #385c39; font-size: .9rem; border-radius: 3px; }

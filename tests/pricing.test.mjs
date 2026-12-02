@@ -39,6 +39,8 @@ test('tub add-ons automatically add one tub unless it is included in the package
  assert.equal(packageWithAddons.selected.some(item=>item.id==='tub'),false);
 });
 test('morning visit must fit fully inside window; birthday can combine',()=>{
+ assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4}).total,8000);
+ assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:false}).total,8000);
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true}).total,8000);
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true,discount:'birthday',quantities:{tea:2}}).total,8100);
  assert.equal(cost({date:'2026-12-01',start:'10:01',hours:4,morning:true}).total,10000);
@@ -50,12 +52,13 @@ test('Telegram message includes recalculated total, phone and comment; missing c
  assert.equal((await handleBooking(create(),{},prices)).status,503);
  let sent;
  const mock=async(url,options)=>{sent=JSON.parse(options.body);return Response.json({ok:true})};
- const response=await handleBooking(create(),{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'42'},prices,mock);
+ const response=await handleBooking(create(),{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_RECIPIENTS_JSON:'["42"]'},prices,mock);
  assert.equal(response.status,200);
- assert.match(sent.text,/\+79991234567/);
- assert.match(sent.text,/Чай с собой/);
- assert.match(sent.text,/Чайник чая/);
- assert.match(sent.text,/Итого:/);
+ assert.match(sent.rich_message.markdown,/\+79991234567/);
+ assert.match(sent.rich_message.markdown,/Чай с собой/);
+ assert.match(sent.rich_message.markdown,/Чайник чая/);
+ assert.match(sent.rich_message.markdown,/Итого:/);
+ assert.equal(sent.reply_markup.inline_keyboard[0][0].copy_text.text,'+79991234567');
  assert.equal(sent.chat_id,'42');
 });
 test('server adds a missing tub to the confirmed booking and uses site name',async()=>{
@@ -63,9 +66,9 @@ test('server adds a missing tub to the confirmed booking and uses site name',asy
  const request=new Request('http://localhost/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+79991234567',consent:'yes',booking})});
  let sent;
  const mock=async(url,options)=>{sent=JSON.parse(options.body);return Response.json({ok:true})};
- const response=await handleBooking(request,{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'42'},prices,mock,{name:'Баня на Степной',timeZone:'Asia/Yekaterinburg'});
+ const response=await handleBooking(request,{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_RECIPIENTS_JSON:'["42"]'},prices,mock,{name:'Баня на Степной',timeZone:'Asia/Yekaterinburg'});
  assert.equal(response.status,200);
- assert.match(sent.text,/Баня на Степной/);
- assert.match(sent.text,/Чан · одна затопка/);
- assert.match(sent.text,/Подогрев чана/);
+ assert.match(sent.rich_message.markdown,/Баня на Степной/);
+ assert.match(sent.rich_message.markdown,/Чан · одна затопка/);
+ assert.match(sent.rich_message.markdown,/Подогрев чана/);
 });

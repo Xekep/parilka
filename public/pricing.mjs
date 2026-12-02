@@ -1,10 +1,18 @@
 export const money = (n) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n)+' ₽';
-export const isHoliday = (p,date) => date >= p.holiday.from && date <= p.holiday.through;
+export const isHoliday = (p,date) => {
+  const {seasonStart,seasonEnd}=p.holiday;
+  if(!seasonStart||!seasonEnd)return date>=p.holiday.from&&date<=p.holiday.through;
+  const day=date.slice(5);return seasonStart>seasonEnd?day>=seasonStart||day<=seasonEnd:day>=seasonStart&&day<=seasonEnd;
+};
 export function getContext(prices, date, holidayOverride=false) {
   const seasonal=isHoliday(prices,date), day=new Date(date+'T12:00:00').getDay();
-  const weekend=day===0||day>=5||(seasonal&&(prices.holiday.holidayDates.includes(date)||holidayOverride));
-  return {seasonal,day,weekend,tariff:seasonal?prices.holiday:prices.regular};
+  const hasCalendar=prices.holiday.calendarYears?.includes(Number(date.slice(0,4)))??false;
+  const newYearFallback=!hasCalendar&&prices.holiday.calendarYears&&date.slice(5)>='01-01'&&date.slice(5)<='01-08';
+  const weekend=day===0||day>=5||(seasonal&&(prices.holiday.holidayDates.includes(date)||newYearFallback||(!hasCalendar&&holidayOverride)));
+  const rateKey=seasonal?(weekend?'holidayWeekend':'holidayWeekday'):(weekend?'regularWeekend':'regularWeekday');
+  return {seasonal,day,weekend,rateKey,hasCalendar,tariff:seasonal?prices.holiday:prices.regular};
 }
+export const serviceUnitPrice=(item,rateKey)=>item.rates?.[rateKey]??item.price;
 export function normalizeQuantities(prices,inputQuantities={},included=[]){
   const items=prices.groups.flatMap(group=>group.items);
   const includedIds=new Set(included);
@@ -25,7 +33,7 @@ export function normalizeQuantities(prices,inputQuantities={},included=[]){
 export function calculate(prices,input) {
   const date=String(input.date), start=String(input.start);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(new Date(date+'T12:00:00').getTime())||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start))throw new Error('Укажите дату и время');
-  const context=getContext(prices,date,Boolean(input.holidayOverride)),{seasonal,day,weekend,tariff}=context;
+  const context=getContext(prices,date,Boolean(input.holidayOverride)),{seasonal,day,weekend,rateKey,tariff}=context;
   const guests=Math.max(1,Math.min(100,Math.floor(Number(input.guests)||1)));
   const hours=Math.max(tariff.minHours,Math.min(24,Math.floor(Number(input.hours)||tariff.minHours)));
   const pkg=prices.regular.package;
@@ -39,7 +47,7 @@ export function calculate(prices,input) {
   const [h,m]=start.split(':').map(Number), startHours=h+m/60;
   const morningEligible=seasonal&&startHours>=tariff.morning.from&&startHours+hours<=tariff.morning.until;
   const choice=['birthday','loyal'].includes(input.discount)?input.discount:'none';
-  const morning=morningEligible&&Boolean(input.morning)&&choice!=='loyal'&&!usePackage;
+  const morning=morningEligible&&choice!=='loyal'&&!usePackage;
   const percent=usePackage?0:morning?tariff.morning.discount+(choice==='birthday'?tariff.morning.birthdayExtra:0):prices.discounts[choice]||0;
   const lines=[{name:usePackage?pkg.title+' · акция':'Аренда бани · '+hours+' ч × '+money(hourPrice),price:rental}];
   const discount=Math.round(rental*percent)/100;
@@ -47,8 +55,8 @@ export function calculate(prices,input) {
   const selected=[];
   for(const group of prices.groups)for(const item of group.items){
     const quantity=quantities[item.id];
-    if(quantity){selected.push({id:item.id,name:item.name,quantity,price:item.price*quantity});lines.push({name:item.name+' × '+quantity,price:item.price*quantity});}
+    if(quantity){const unitPrice=serviceUnitPrice(item,rateKey),price=Math.round(unitPrice*quantity*100)/100;selected.push({id:item.id,name:item.name,quantity,price});lines.push({name:item.name+' × '+quantity,price});}
   }
   const total=lines.reduce((sum,line)=>sum+line.price,0);
-  return {date,start,guests,hours,seasonal,weekend,eligiblePackage,usePackage,included,quantities,morningEligible,morning,percent,choice,selected,lines,total,hourPrice,minHours:tariff.minHours};
+  return {date,start,guests,hours,seasonal,weekend,rateKey,eligiblePackage,usePackage,included,quantities,morningEligible,morning,percent,choice,selected,lines,total,hourPrice,minHours:tariff.minHours};
 }
