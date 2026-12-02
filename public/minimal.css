@@ -131,6 +131,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .step { font-size: .84rem; color: #747e72; font-variant-numeric: tabular-nums; }
 .step::before { content: "0"; }
 .season-badge { font-size: .83rem; color: var(--accent); margin-bottom: 15px; }
+.rate-comparison { font-size: .9rem; color: var(--muted); line-height: 1.5; margin-top: 12px; }
+.rate-comparison.saving { color: #a7c69b; }
+.rate-comparison:empty { display: none; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 .fields>label, .fields>.field, form>label { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: .88rem; color: #455047; }
 input, textarea { display: block; width: 100%; min-width: 0; padding: 11px 13px; border: 1px solid #d1d8d0; background: var(--white); color: var(--ink); border-radius: 3px; font-size: 1rem; line-height: 1.4; }

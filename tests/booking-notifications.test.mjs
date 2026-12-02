@@ -39,6 +39,11 @@ test('empty or invalid recipients do not send or fall back to legacy chat ID',as
   assert.equal((await handleBooking(request(),{...env,TELEGRAM_CHAT_ID:'42'},prices,noSend)).status,503);
   assert.equal((await handleBooking(request(),{...env,TELEGRAM_RECIPIENTS_JSON:'{"id":42}'},prices,noSend)).status,503);
 });
+test('a booking above the twenty-person capacity is rejected without sending a Telegram message',async()=>{
+  const response=await handleBooking(request({booking:{...booking,guests:21}}),env,prices,noSend,{},undefined,{recipients:['42']});
+  assert.equal(response.status,400);
+  assert.match((await response.json()).error,/20/);
+});
 test('public booking ignores client-selected personal discounts and applies eligible morning tariff automatically',async()=>{
   const p=structuredClone(prices);p.holiday.from='2099-12-01';p.holiday.through='2100-01-11';
   let markdown;

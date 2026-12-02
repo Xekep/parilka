@@ -19,17 +19,17 @@
   <aside class="desktop-rail" aria-label="Разделы сайта">
     <a class="rail-mark" href="#top" aria-label="На главную"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="23" stroke="currentColor"/><path d="M12 34h24M17 29c-5-6 6-9 1-16M25 29c-5-6 6-9 1-16M33 29c-5-6 6-9 1-16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
     <nav class="rail-nav" aria-label="Основная навигация">
-      <a href="#top" aria-current="location">Главная</a><a href="#about">О бане</a><a href="#gallery">Фото</a><a href="#tariffs">Цены</a><a href="#calculator">Расчёт</a><a href="#location">Адрес</a>
+      <a href="#top" aria-current="location">Главная</a><a href="#about">О бане</a><a href="#gallery">Фото</a><a href="#calculator">Расчёт</a><a href="#location">Адрес</a>
     </nav>
     <a class="rail-book" href="#booking" aria-label="Оставить заявку" title="Оставить заявку"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
   </aside>
   <header class="header">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="На главную"><strong data-name>Баня на Степной</strong><small data-subtitle>Загородная баня</small></a>
-      <nav aria-label="Основная навигация"><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#tariffs">Цены</a><a href="#location">Как добраться</a></nav>
+      <nav aria-label="Основная навигация"><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#calculator">Расчёт</a><a href="#location">Как добраться</a></nav>
       <div class="nav-actions"><a class="button small" href="#calculator">Забронировать</a><button id="menuButton" class="menu-button" type="button" aria-label="Открыть меню" aria-controls="mobileNav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
     </div>
-    <nav id="mobileNav" class="mobile-nav" aria-label="Мобильная навигация" hidden><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#tariffs">Цены и акции</a><a href="#calculator">Калькулятор</a><a href="#booking">Оставить заявку</a><a href="#location">Как добраться</a></nav>
+    <nav id="mobileNav" class="mobile-nav" aria-label="Мобильная навигация" hidden><a href="#about">О бане</a><a href="#gallery">Фотографии</a><a href="#calculator">Калькулятор</a><a href="#booking">Оставить заявку</a><a href="#location">Как добраться</a></nav>
   </header>
   <main id="top">
     <section class="hero">
@@ -61,11 +61,6 @@
     <section id="gallery" class="gallery-section section">
       <div class="wrap"><div class="section-heading horizontal"><div><h2>Фотографии</h2></div><p class="gallery-count" id="galleryCount"></p></div><div class="gallery" id="galleryGrid"></div></div>
     </section>
-    <section id="tariffs" class="section wrap">
-      <div class="section-heading horizontal"><div><h2>Стоимость</h2></div></div>
-      <div class="tabs" role="tablist" aria-label="Период тарифа"><button type="button" role="tab" id="regularTab" aria-controls="tariffBody" aria-selected="true" data-tariff="regular">Обычный тариф</button><button type="button" role="tab" id="holidayTab" aria-controls="tariffBody" aria-selected="false" tabindex="-1" data-tariff="holiday">Декабрь и Новый год</button></div>
-      <div id="tariffBody" role="tabpanel" aria-labelledby="regularTab" tabindex="0"></div>
-    </section>
     <section id="calculator" class="calc-section section">
       <div class="wrap"><div class="section-heading horizontal"><div><h2>Рассчитать визит</h2></div></div>
       <div class="calculator">
@@ -73,9 +68,9 @@
           <div class="calc-block"><div class="block-heading"><span class="step">1</span><h3>Когда и кто приезжает</h3></div>
             <div id="seasonBadge" class="season-badge"></div>
             <div class="fields"><label>Дата посещения<input type="date" id="date" name="date" autocomplete="off" required></label><label>Время начала<input type="time" id="start" name="start" value="10:00" autocomplete="off" required></label>
-              <div class="field"><label for="guests">Количество гостей</label><div class="counter"><button type="button" data-change="guests:-1" aria-label="Уменьшить число гостей">−</button><input id="guests" name="guests" type="number" inputmode="numeric" min="1" max="100" step="1" value="4" autocomplete="off"><button type="button" data-change="guests:1" aria-label="Увеличить число гостей">+</button></div></div>
+              <div class="field"><label for="guests">Количество гостей</label><div class="counter"><button type="button" data-change="guests:-1" aria-label="Уменьшить число гостей">−</button><input id="guests" name="guests" type="number" inputmode="numeric" min="1" max="20" step="1" value="4" autocomplete="off"><button type="button" data-change="guests:1" aria-label="Увеличить число гостей">+</button></div></div>
               <div class="field"><label for="hours">Длительность, часов</label><div class="counter"><button type="button" data-change="hours:-1" aria-label="Уменьшить длительность">−</button><input id="hours" name="hours" type="number" inputmode="numeric" min="3" max="24" step="1" value="3" autocomplete="off"><button type="button" data-change="hours:1" aria-label="Увеличить длительность">+</button></div></div>
-            </div><p id="minHint" class="muted"></p><p id="calcNotice" class="form-msg error" role="status" hidden></p>
+            </div><p id="rateComparison" class="rate-comparison" aria-live="polite"></p><p id="minHint" class="muted"></p><p id="calcNotice" class="form-msg error" role="status" hidden></p>
             <label class="check" id="holidayOverrideLabel" hidden><input type="checkbox" id="holidayOverride"> Считать дату праздничным днём</label>
             <label class="promo" id="packageRow" hidden><input type="checkbox" id="package"><span><b id="packageLabel">Акция · баня + чан</b><small id="packageHint"></small></span></label>
           </div>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {calculate} from '../public/pricing.mjs';
+import {calculate,rentalRateComparison,MAX_GUESTS} from '../public/pricing.mjs';
 import {handleBooking} from '../server/booking.mjs';
 const prices=JSON.parse(readFileSync(new URL('../public/prices.json',import.meta.url)));
 const base={date:'2026-11-30',start:'14:00',guests:4,hours:3,discount:'none',quantities:{}};
@@ -11,6 +11,14 @@ test('regular weekday and weekend rates; surcharge for all guests',()=>{
  assert.equal(cost({guests:5}).total,6000);
  assert.equal(cost({guests:11}).total,12600);
  assert.equal(cost({date:'2026-11-27',guests:11}).total,14100);
+});
+test('guest count cannot exceed capacity and calendar comparison uses actual rental savings',()=>{
+ assert.equal(cost({guests:21}).guests,MAX_GUESTS);
+ assert.equal(cost({guests:20}).total,18000);
+ assert.deepEqual(rentalRateComparison(prices,cost({})),{package:false,current:1500,alternative:2000,savings:1500});
+ assert.deepEqual(rentalRateComparison(prices,cost({date:'2026-11-27'})),{package:false,current:2000,alternative:1500,savings:-1500});
+ assert.deepEqual(rentalRateComparison(prices,cost({date:'2026-12-03',start:'10:00',hours:4})),{package:false,current:2000,alternative:2400,savings:1600});
+ assert.deepEqual(rentalRateComparison(prices,cost({hours:4,package:true})),{package:true,savings:3000});
 });
 test('season switches inclusively and enforces four-hour minimum',()=>{
  assert.equal(cost({date:'2026-12-01',guests:8}).total,10000);

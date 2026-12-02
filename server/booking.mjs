@@ -1,4 +1,4 @@
-import {calculate} from '../public/pricing.mjs';
+import {calculate,MAX_GUESTS} from '../public/pricing.mjs';
 import {sendTelegramMessage} from './telegram.mjs';
 import {telegramRecipients,createBookingMessages} from './booking-message.mjs';
 import {allowBookingRequest,verifyBookingCaptcha} from './booking-protection.mjs';
@@ -17,6 +17,8 @@ export async function handleBooking(request,env,prices,send=fetch,siteConfig={},
   if(prices.version&&body.priceVersion&&body.priceVersion!==prices.version)return json({error:'Прайс обновился. Обновите страницу, чтобы увидеть актуальную стоимость.'},409);
   let phone=String(body.phone||'').trim(), name=String(body.name||'').trim().slice(0,80), comment=String(body.comment||'').trim().slice(0,1000);
   if(!/^[+\d\s().-]{7,40}$/.test(phone)||phone.replace(/\D/g,'').length<7)return json({error:'Укажите корректный телефон'},400);
+  const guests=Number(body.booking?.guests);
+  if(!Number.isInteger(guests)||guests<1||guests>MAX_GUESTS)return json({error:'Количество гостей — от 1 до '+MAX_GUESTS+'.'},400);
   let result;
   try{result=calculate(prices,{...body.booking,discount:'none'});if(result.date<new Intl.DateTimeFormat('sv-SE',{timeZone:siteConfig.timeZone||'Asia/Yekaterinburg',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()))return json({error:'Выберите актуальную дату посещения'},400)}
   catch{return json({error:'Проверьте параметры визита'},400)}

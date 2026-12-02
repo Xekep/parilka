@@ -1,4 +1,5 @@
 export const money = (n) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n)+' ₽';
+export const MAX_GUESTS=20;
 export const isHoliday = (p,date) => {
   const {seasonStart,seasonEnd}=p.holiday;
   if(!seasonStart||!seasonEnd)return date>=p.holiday.from&&date<=p.holiday.through;
@@ -13,6 +14,25 @@ export function getContext(prices, date, holidayOverride=false) {
   return {seasonal,day,weekend,rateKey,hasCalendar,tariff:seasonal?prices.holiday:prices.regular};
 }
 export const serviceUnitPrice=(item,rateKey)=>item.rates?.[rateKey]??item.price;
+export function rentalHourlyRate(prices,seasonal,weekend,guests){
+  const tariff=seasonal?prices.holiday:prices.regular;
+  const tier=tariff[weekend?'weekend':'weekday'].find(t=>t.maxGuests===null||guests<=t.maxGuests);
+  return tier.hourly+(tier.perGuest||0)*guests;
+}
+export function rentalRateComparison(prices,result){
+  const round=n=>Math.round(n*100)/100;
+  if(result.usePackage){
+    const included=prices.groups.flatMap(g=>g.items).filter(item=>result.included.includes(item.id));
+    const separate=result.hourPrice*result.hours+included.reduce((sum,item)=>sum+serviceUnitPrice(item,result.rateKey),0);
+    return {package:true,savings:round(separate-prices.regular.package.price)};
+  }
+  const factor=1-result.percent/100;
+  const current=round(result.hourPrice*factor);
+  const altHourly=rentalHourlyRate(prices,result.seasonal,!result.weekend,result.guests);
+  const alternative=round(altHourly*factor);
+  const net=hourly=>round(hourly*result.hours-Math.round(hourly*result.hours*result.percent)/100);
+  return {package:false,current,alternative,savings:round(net(altHourly)-net(result.hourPrice))};
+}
 export function normalizeQuantities(prices,inputQuantities={},included=[]){
   const items=prices.groups.flatMap(group=>group.items);
   const includedIds=new Set(included);
@@ -34,15 +54,14 @@ export function calculate(prices,input) {
   const date=String(input.date), start=String(input.start);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(new Date(date+'T12:00:00').getTime())||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start))throw new Error('Укажите дату и время');
   const context=getContext(prices,date,Boolean(input.holidayOverride)),{seasonal,day,weekend,rateKey,tariff}=context;
-  const guests=Math.max(1,Math.min(100,Math.floor(Number(input.guests)||1)));
+  const guests=Math.max(1,Math.min(MAX_GUESTS,Math.floor(Number(input.guests)||1)));
   const hours=Math.max(tariff.minHours,Math.min(24,Math.floor(Number(input.hours)||tariff.minHours)));
   const pkg=prices.regular.package;
   const eligiblePackage=!seasonal&&pkg.days.includes(day)&&guests<=pkg.maxGuests;
   const usePackage=Boolean(input.package)&&eligiblePackage&&hours===pkg.hours;
   const included=usePackage?(pkg.included??['tub']):[];
   const quantities=normalizeQuantities(prices,input.quantities,included);
-  const tier=tariff[weekend?'weekend':'weekday'].find(t=>t.maxGuests===null||guests<=t.maxGuests);
-  const hourPrice=tier.hourly+(tier.perGuest||0)*guests;
+  const hourPrice=rentalHourlyRate(prices,seasonal,weekend,guests);
   const rental=usePackage?pkg.price:hourPrice*hours;
   const [h,m]=start.split(':').map(Number), startHours=h+m/60;
   const morningEligible=seasonal&&startHours>=tariff.morning.from&&startHours+hours<=tariff.morning.until;
