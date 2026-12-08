@@ -274,14 +274,30 @@ function update(){
 }
 const datePicker=typeof window.flatpickr==='function'?window.flatpickr($('date'),{
   locale:window.flatpickr.l10ns.ru,dateFormat:'Y-m-d',altInput:true,altFormat:'d.m.Y',
-  ariaDateFormat:'l, j F Y',disableMobile:true,minDate:today(),defaultDate:today()
+  ariaDateFormat:'l, j F Y',disableMobile:true,minDate:today(),defaultDate:today(),
+  onDayCreate:(_days,_date,_picker,dayElement)=>{
+    const date=dayElement.dateObj;
+    const iso=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+    const weekend=date.getDay()===0||date.getDay()===6;
+    const holiday=prices.holiday.holidayDates?.includes(iso);
+    if(weekend)dayElement.classList.add('is-weekend');
+    if(holiday)dayElement.classList.add('is-holiday');
+    if(weekend||holiday)dayElement.setAttribute('aria-label',dayElement.getAttribute('aria-label')+(holiday?', праздничный день':', выходной'));
+  }
 }):null;
 if(datePicker?.altInput)datePicker.altInput.setAttribute('aria-label','Дата посещения');
+const dateLabel=$('date').closest('.m-field');
+if(dateLabel&&!dateLabel.querySelector('.calendar-legend'))dateLabel.append(make('span','Выходные · праздники','calendar-legend'));
+const timePicker=typeof window.flatpickr==='function'?window.flatpickr($('start'),{
+  enableTime:true,noCalendar:true,time_24hr:true,dateFormat:'H:i',allowInput:true,
+  minuteIncrement:30,defaultDate:'10:00',onChange:()=>update()
+}):null;
 function reset(){const now=today();$('date').min=now;if(datePicker){datePicker.set('minDate',now);datePicker.setDate(now,false)}else $('date').value=now;$('start').value='10:00';$('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;Object.keys(quantities).forEach(k=>quantities[k]=0);update()}
 // A browser's native time picker follows its locale and may show AM/PM.
  // Use an explicit 24-hour field, including a numeric keyboard and automatic colon.
 const startField=$('start');
 startField.addEventListener('input',()=>{
+  if(timePicker)return;
   const raw=startField.value;
   let formatted;
   if(/^\d{1,2}:\d{0,2}$/.test(raw))formatted=raw;
@@ -292,6 +308,7 @@ startField.addEventListener('input',()=>{
   if(raw!==formatted)startField.value=formatted;
 });
 startField.addEventListener('change',()=>{
+  if(timePicker)return;
   const parts=startField.value.match(/^(\d{1,2}):(\d{1,2})$/);
   if(parts)startField.value=parts[1].padStart(2,'0')+':'+parts[2].padStart(2,'0');
 });

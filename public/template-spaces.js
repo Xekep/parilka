@@ -5,6 +5,10 @@ if (spaces) {
   const steps = [...spaces.querySelectorAll('.rd-step')];
   const shots = [...spaces.querySelectorAll('.rd-shot')];
   const aside = spaces.querySelector('.rd-aside');
+const backdrop = document.createElement('div');
+backdrop.className = 'spaces-backdrop';
+backdrop.setAttribute('aria-hidden', 'true');
+spaces.prepend(backdrop);
   let active = -1, frame = 0;
   function update() {
     frame = 0;
