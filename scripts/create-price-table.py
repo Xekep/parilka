@@ -26,7 +26,7 @@ def tier(p, day, count):
 for code, name, count in [('rent_1_4','Аренда, до 4 гостей',4),('rent_5_8','Аренда, 5–8 гостей',8),('rent_9_10','Аренда, 9–10 гостей',10),('rent_11_plus','Аренда, от 11 гостей',11)]:
     row(code,name,'Аренда бани',[tier(p,d,count)['hourly'] for p,d in periods],note='₽ за час, без доплаты')
 for code, name, count in [('surcharge_9_10','Доплата, 9–10 гостей',10),('surcharge_11_plus','Доплата, от 11 гостей',11)]:
-    row(code,name,'Аренда бани',[tier(p,d,count).get('perGuest',0) for p,d in periods],note='₽ за каждого гостя в компании за час')
+    row(code,name,'Аренда бани',[tier(p,d,count).get('perGuest',0) for p,d in periods],note='₽ за каждого гостя сверх включённого количества за час')
 row('min_hours','Минимальная аренда','Аренда бани',[p['minHours'] for p,d in periods],note='Часов; одинаковый минимум внутри каждого сезона')
 
 for group in prices['groups']:
@@ -37,7 +37,7 @@ package=prices['regular']['package']; morning=prices['holiday']['morning']; disc
 row('package_price',package['title'],'Акция',[package['price'],None,None,None],note='Фиксированная цена, только обычные Пн–Чт')
 for code,name,value,note in [('package_hours','Длительность акции, часов',package['hours'],None),('package_guests','Максимум гостей по акции',package['maxGuests'],None),('package_included','Услуги, включённые в акцию',','.join(package['included']),'Коды услуг без service:, через запятую')]:
     row(code,name,'Акция',value=value,note=note)
-for code,name,value in [('birthday_discount','Скидка имениннику, %',discounts['birthday']),('loyal_discount','Скидка постоянному клиенту, %',discounts['loyal']),('birthday_days','Дней до/после дня рождения',discounts['birthdayDays']),('morning_from','Утренний тариф: с часа',morning['from']),('morning_until','Утренний тариф: до часа',morning['until']),('morning_discount','Утренний тариф: скидка, %',morning['discount']),('morning_birthday_extra','Утренний тариф: доп. скидка имениннику, п.п.',morning['birthdayExtra'])]:
+for code,name,value in [('birthday_discount','Скидка имениннику, %',discounts['birthday']),('loyal_discount','Скидка постоянному клиенту, %',discounts['loyal']),('birthday_days','Дней до/после дня рождения',discounts['birthdayDays']),('morning_from','Утренний тариф: начало не ограничено (0)',morning['from']),('morning_until','Утренний тариф: до часа',morning['until']),('morning_discount','Утренний тариф: скидка, %',morning['discount']),('morning_birthday_extra','Утренний тариф: доп. скидка имениннику, п.п.',morning['birthdayExtra'])]:
     row(code,name,'Скидки',value=value)
 for code,name,value in [('season_start_month','Месяц начала праздничного сезона',int(prices['holiday']['from'][5:7])),('season_start_day','День начала праздничного сезона',int(prices['holiday']['from'][8:])),('season_end_month','Месяц окончания праздничного сезона',int(prices['holiday']['through'][5:7])),('season_end_day','День окончания праздничного сезона',int(prices['holiday']['through'][8:]))]:
     row(code,name,'Праздничный сезон',value=value,note='Повторяется ежегодно; даты включительно')

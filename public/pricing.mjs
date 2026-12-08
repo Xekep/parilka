@@ -17,8 +17,14 @@ export const serviceUnitPrice=(item,rateKey)=>item.rates?.[rateKey]??item.price;
 export const serviceQuantityLimit=id=>id==='tub'?1:100;
 export function rentalHourlyRate(prices,seasonal,weekend,guests){
   const tariff=seasonal?prices.holiday:prices.regular;
-  const tier=tariff[weekend?'weekend':'weekday'].find(t=>t.maxGuests===null||guests<=t.maxGuests);
-  return tier.hourly+(tier.perGuest||0)*guests;
+  const tiers=tariff[weekend?'weekend':'weekday'];
+  const index=tiers.findIndex(t=>t.maxGuests===null||guests<=t.maxGuests);
+  const tier=tiers[index];
+  // The flat tier already includes the guests in the preceding non-surcharge band.
+  let firstSurcharge=index;
+  while(firstSurcharge>0&&tiers[firstSurcharge-1].perGuest>0)firstSurcharge--;
+  const included=firstSurcharge>0?(tiers[firstSurcharge-1].maxGuests||0):0;
+  return tier.hourly+(tier.perGuest||0)*Math.max(0,guests-included);
 }
 export function rentalRateComparison(prices,result){
   const round=n=>Math.round(n*100)/100;
@@ -64,8 +70,8 @@ export function calculate(prices,input) {
   const quantities=normalizeQuantities(prices,input.quantities,included);
   const hourPrice=rentalHourlyRate(prices,seasonal,weekend,guests);
   const rental=usePackage?pkg.price:hourPrice*hours;
-  const [h,m]=start.split(':').map(Number), startHours=h+m/60;
-  const morningEligible=seasonal&&startHours>=tariff.morning.from&&startHours+hours<=tariff.morning.until;
+  const [h,m]=start.split(':').map(Number);
+  const morningEligible=seasonal&&(h*60+m+hours*60<=tariff.morning.until*60);
   const choice=['birthday','loyal'].includes(input.discount)?input.discount:'none';
   const morning=morningEligible&&choice!=='loyal'&&!usePackage;
   const percent=usePackage?0:morning?tariff.morning.discount+(choice==='birthday'?tariff.morning.birthdayExtra:0):prices.discounts[choice]||0;

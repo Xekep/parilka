@@ -8,9 +8,10 @@ import {sendViaSocks} from '../server/telegram-node.mjs';
 import {bookingPublicConfig} from '../server/booking-protection.mjs';
 import {createNodePricing} from '../server/pricing-node.mjs';
 if(existsSync('.env'))process.loadEnvFile('.env');
-const port=Number(process.env.PORT||8788);
+const templateDemo=process.argv.includes('--template');
+const port=Number(process.env.PORT||(templateDemo?8789:8788));
 const bindHost=process.env.HOST||'0.0.0.0';
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const publicDir=resolve('public');
 const pricingRepository=await createNodePricing();
 const refreshPricing=()=>pricingRepository.get().catch(()=>console.warn('Pricing refresh failed'));
@@ -35,7 +36,7 @@ const server=http.createServer(async(req,res)=>{
       try{recipients=JSON.parse(await readFile(process.env.TELEGRAM_RECIPIENTS_FILE||'server/telegram-recipients.json','utf8'))}catch(error){if(error.code!=='ENOENT')recipients=null}
       response=await handleBooking(request,process.env,await pricingRepository.get(),fetch,JSON.parse(await readFile('public/config.json','utf8')),sendViaSocks,{recipients,clientIp});
     }else{
-      const path=resolve(publicDir,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
+      const path=resolve(publicDir,'.'+(['/','/template-demo.html'].includes(url.pathname)?'/index.html':decodeURIComponent(url.pathname)));
       if(!path.startsWith(publicDir+'\\')&&!path.startsWith(publicDir+'/')){res.writeHead(404);res.end();return}
       response=new Response(await readFile(path),{headers:{'Content-Type':types[extname(path)]||'application/octet-stream','Cache-Control':'no-store'}});
     }

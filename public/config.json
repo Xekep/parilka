@@ -6,8 +6,11 @@
   "timeZone": "Asia/Yekaterinburg",
   "demoAddress": false,
   "map": {
-    "embedUrl": "https://yandex.ru/map-widget/v1/?ll=60.601526%2C56.720977&mode=search&oid=36997974847&ol=biz&z=16",
-    "routeUrl": "https://yandex.ru/maps/org/banya_na_stepnoy/36997974847/"
+    "center": [56.720977, 60.601526],
+    "zoom": 16,
+    "tileUrl": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "embedUrl": "https://www.openstreetmap.org/export/embed.html?bbox=60.596026%2C56.718477%2C60.607026%2C56.723477&layer=mapnik&marker=56.720977%2C60.601526",
+    "routeUrl": "https://www.openstreetmap.org/?mlat=56.720977&mlon=60.601526#map=17/56.720977/60.601526"
   },
   "phone": "",
   "heroPhoto": {"src":"images/hero-stepnoy.webp","title":"Баня среди берёз","width":1448,"height":1086},

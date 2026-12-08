@@ -6,15 +6,15 @@ import {handleBooking} from '../server/booking.mjs';
 const prices=JSON.parse(readFileSync(new URL('../public/prices.json',import.meta.url)));
 const base={date:'2026-11-30',start:'14:00',guests:4,hours:3,discount:'none',quantities:{}};
 const cost=changes=>calculate(prices,{...base,...changes});
-test('regular weekday and weekend rates; surcharge for all guests',()=>{
+test('regular weekday and weekend rates; surcharge only for additional guests',()=>{
  assert.equal(cost({}).total,4500);
  assert.equal(cost({guests:5}).total,6000);
- assert.equal(cost({guests:11}).total,12600);
- assert.equal(cost({date:'2026-11-27',guests:11}).total,14100);
+ assert.equal(cost({guests:11}).total,6600);
+ assert.equal(cost({date:'2026-11-27',guests:11}).total,8100);
 });
 test('guest count cannot exceed capacity and calendar comparison uses actual rental savings',()=>{
  assert.equal(cost({guests:21}).guests,MAX_GUESTS);
- assert.equal(cost({guests:20}).total,18000);
+ assert.equal(cost({guests:20}).total,12000);
  assert.deepEqual(rentalRateComparison(prices,cost({})),{package:false,current:1500,alternative:2000,savings:1500});
  assert.deepEqual(rentalRateComparison(prices,cost({date:'2026-11-27'})),{package:false,current:2000,alternative:1500,savings:-1500});
  assert.deepEqual(rentalRateComparison(prices,cost({date:'2026-12-03',start:'10:00',hours:4})),{package:false,current:2000,alternative:2400,savings:1600});
@@ -22,7 +22,7 @@ test('guest count cannot exceed capacity and calendar comparison uses actual ren
 });
 test('season switches inclusively and enforces four-hour minimum',()=>{
  assert.equal(cost({date:'2026-12-01',guests:8}).total,10000);
- assert.equal(cost({date:'2026-12-01',guests:9}).total,17200);
+ assert.equal(cost({date:'2026-12-01',guests:9}).total,10800);
  assert.equal(cost({date:'2027-01-01',guests:8}).total,12000);
  assert.equal(cost({date:'2027-01-11',guests:8}).total,10000);
  assert.equal(cost({date:'2027-01-12',guests:8}).total,6000);
@@ -52,7 +52,18 @@ test('tub add-ons automatically add one tub unless it is included in the package
  assert.equal(packageWithAddons.quantities.tub,0);
  assert.equal(packageWithAddons.selected.some(item=>item.id==='tub'),false);
 });
-test('morning visit must fit fully inside window; birthday can combine',()=>{
+test('holiday weekend extra guests cost 200 per extra guest per hour',()=>{
+ for(const [guests,hour,total] of [[8,3000,12000],[9,3200,12800],[10,3400,13600],[11,3600,14400]]){
+  const result=cost({date:'2026-12-12',start:'14:00',guests,hours:4});
+  assert.equal(result.hourPrice,hour);assert.equal(result.total,total);
+ }
+});
+test('morning visit must end no later than 14:00; birthday can combine',()=>{
+ assert.equal(cost({date:'2026-12-01',start:'08:00',hours:6}).total,12000);
+ assert.equal(cost({date:'2026-12-01',start:'09:00',hours:5}).total,10000);
+ assert.equal(cost({date:'2026-12-01',start:'08:00',hours:7}).total,17500);
+ assert.equal(cost({date:'2026-12-01',start:'09:00',hours:7}).total,17500);
+ assert.equal(cost({date:'2026-12-01',start:'10:00',hours:5}).total,12500);
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4}).total,8000);
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:false}).total,8000);
  assert.equal(cost({date:'2026-12-01',start:'10:00',hours:4,morning:true}).total,8000);

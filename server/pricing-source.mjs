@@ -46,8 +46,8 @@ export function priceListFromRows(rows,fallback,today){
   if(!ids.size)throw Error('No services in the table');
   for(const group of groupMap.values())for(const item of group.items)if(item.requires&&(!ids.has(item.requires)||item.requires===item.id))throw Error('Invalid service dependency');
   const included=get('package_included').value.split(',').map(s=>s.trim()).filter(Boolean);if(included.some(id=>!ids.has(id)))throw Error('Invalid included service');
-  const morning={from:n('morning_from',0,23,true),until:n('morning_until',1,24,true),discount:n('morning_discount',0,100),birthdayExtra:n('morning_birthday_extra',0,100)};
-  if(morning.from>=morning.until||morning.discount+morning.birthdayExtra>100)throw Error('Invalid morning tariff');
+  const morning={from:0,until:n('morning_until',1,24,true),discount:n('morning_discount',0,100),birthdayExtra:n('morning_birthday_extra',0,100)};
+  if(morning.discount+morning.birthdayExtra>100)throw Error('Invalid morning tariff');
   return {currency:'₽',regular:{minHours:minRegular,weekday:tiers(0),weekend:tiers(1),package:{title:get('package_price').name,price:rate('package_price',0),hours:n('package_hours',minRegular,24,true),maxGuests:n('package_guests',1,100,true),days:[1,2,3,4],included}},
     holiday:{...seasonBounds(today,seasonStart,seasonEnd),seasonStart,seasonEnd,minHours:minHoliday,weekday:tiers(2),weekend:tiers(3),holidayDates:[...(fallback.holiday.holidayDates||[])],morning},
     discounts:{birthday:n('birthday_discount',0,100),loyal:n('loyal_discount',0,100),birthdayDays:n('birthday_days',0,365,true)},groups:[...groupMap.values()]};

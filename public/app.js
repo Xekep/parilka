@@ -1,3 +1,4 @@
+import {initMap} from './map.mjs';
 import {money,getContext,calculate,serviceUnitPrice,serviceQuantityLimit,rentalRateComparison,MAX_GUESTS} from './pricing.mjs';
 const $=id=>document.getElementById(id);
 const [config,prices]=await Promise.all([fetch('/config.json').then(r=>r.json()),fetch('/prices.json').then(r=>r.json())]);
@@ -7,27 +8,30 @@ document.querySelectorAll('[data-name]').forEach(el=>el.textContent=config.name)
 document.querySelectorAll('[data-subtitle]').forEach(el=>el.textContent=config.subtitle);
 document.querySelectorAll('[data-location]').forEach(el=>el.textContent=config.locationLabel||config.subtitle);
 $('address').textContent=config.address;$('demoAddress').hidden=!config.demoAddress;
-$('map').src=config.map.embedUrl;$('route').href=config.map.routeUrl;
+initMap($('map'),config);$('route').href=config.map.routeUrl;
 if(config.phone){const a=document.createElement('a');a.href='tel:'+config.phone;a.textContent=config.phone;$('contactPhone').append(a);}
 $('year').textContent=new Date().getFullYear();
 $('heroPrice').textContent=money(Math.min(...prices.regular.weekday.map(t=>t.hourly)));
 $('heroDuration').textContent='От '+Math.min(prices.regular.minHours,prices.holiday.minHours)+' ч';
 $('packageHint').textContent='Пн–чт · '+prices.regular.package.hours+' ч · до '+prices.regular.package.maxGuests+' гостей';
 const menuButton=$('menuButton'),mobileNav=$('mobileNav');
+if(menuButton&&mobileNav){
 function setMenu(open){mobileNav.hidden=!open;menuButton.setAttribute('aria-expanded',String(open));menuButton.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню')}
 menuButton.addEventListener('click',()=>setMenu(mobileNav.hidden));
 mobileNav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
 document.addEventListener('click',e=>{if(!mobileNav.hidden&&!e.target.closest('.header'))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mobileNav.hidden){setMenu(false);menuButton.focus()}});
 matchMedia('(min-width: 961px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
+}
 
 const gallery=Array.isArray(config.gallery)?config.gallery.filter(p=>p&&p.src&&p.title):[];
+const photoUrl=photo=>new URL(photo.src,location.origin+'/').href;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+if($('galleryGrid')&&$('lightbox')){
 const dialog=$('lightbox'),thumbStrip=$('photoThumbnails'),stage=$('photoStage');
 let largePhoto=$('largePhoto');
 let photoIndex=0, opener=null,gesture=null,photoRevision=0;
 const thumbs=[],cachedPhotos=new Map();
-const photoUrl=photo=>new URL(photo.src,location.origin+'/').href;
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const photoTicks=$('photoTicks'),ticks=[];
 for(let i=0;i<48;i++){const tick=document.createElement('span');ticks.push(tick);photoTicks.append(tick)}
 function updateTicks(index){
@@ -168,7 +172,9 @@ stage.addEventListener('wheel',event=>{
   lastWheel=performance.now();showPhoto(photoIndex+(delta>0?1:-1));
 },{passive:false});
 
-// Keep the first screen still; the gallery contains the animated photo viewer.
+}
+
+// Keep the first screen still; use the configured hero image.
 const heroPhoto=config.heroPhoto?.src?config.heroPhoto:gallery.find(photo=>photo.src===config.heroPhoto)||gallery[0];
 if(heroPhoto){
   const image=$('heroImage');
@@ -257,7 +263,7 @@ function update(){
   $('holidayOverrideLabel').hidden=!current.seasonal||ctx.hasCalendar||ctx.weekend&&!$('holidayOverride').checked;
   $('packageLabel').textContent='Акция · '+prices.regular.package.title.toLowerCase()+' за '+money(prices.regular.package.price);
   const discountNote=prices.discounts.birthday===prices.discounts.loyal?'Именинникам и постоянным клиентам — скидка '+prices.discounts.birthday+'%.':'Именинникам — скидка '+prices.discounts.birthday+'%, постоянным клиентам — '+prices.discounts.loyal+'%.';
-  const morningInfo=current.seasonal?' Утренний тариф: −'+prices.holiday.morning.discount+'% при визите полностью с '+String(prices.holiday.morning.from).padStart(2,'0')+':00 до '+String(prices.holiday.morning.until).padStart(2,'0')+':00.':'';
+  const morningInfo=current.seasonal?' Утренний тариф: −'+prices.holiday.morning.discount+'% если визит заканчивается не позднее '+String(prices.holiday.morning.until).padStart(2,'0')+':00.':'';
   $('discountHint').textContent=discountNote+' Скидку подтверждает администратор.'+(current.usePackage?' С акцией не суммируется.':morningInfo+(current.morning?' Именинникам на утреннем тарифе — дополнительно '+prices.holiday.morning.birthdayExtra+'%.':''));
   for(const [id,e] of serviceElements){const disabled=current.included.includes(id);e.amount.textContent=money(serviceUnitPrice(e.item,current.rateKey));e.output.value=disabled?'✓':quantities[id];e.minus.disabled=disabled||quantities[id]===0;e.plus.disabled=disabled||quantities[id]>=serviceQuantityLimit(id);e.row.classList.toggle('disabled',disabled);}
   $('summaryDate').textContent=dformat(current.date)+' · '+current.start+' · '+current.guests+' чел.';
@@ -266,7 +272,29 @@ function update(){
   $('mobileTotal').textContent=money(current.total);
   $('bookingMini').textContent=dformat(current.date)+' · '+current.start+' · '+current.guests+' чел. · '+current.hours+' ч · '+money(current.total);
 }
-function reset(){const now=today();$('date').min=now;$('date').value=now;$('start').value='10:00';$('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;Object.keys(quantities).forEach(k=>quantities[k]=0);update()}
+const datePicker=typeof window.flatpickr==='function'?window.flatpickr($('date'),{
+  locale:window.flatpickr.l10ns.ru,dateFormat:'Y-m-d',altInput:true,altFormat:'d.m.Y',
+  ariaDateFormat:'l, j F Y',disableMobile:true,minDate:today(),defaultDate:today()
+}):null;
+if(datePicker?.altInput)datePicker.altInput.setAttribute('aria-label','Дата посещения');
+function reset(){const now=today();$('date').min=now;if(datePicker){datePicker.set('minDate',now);datePicker.setDate(now,false)}else $('date').value=now;$('start').value='10:00';$('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;Object.keys(quantities).forEach(k=>quantities[k]=0);update()}
+// A browser's native time picker follows its locale and may show AM/PM.
+ // Use an explicit 24-hour field, including a numeric keyboard and automatic colon.
+const startField=$('start');
+startField.addEventListener('input',()=>{
+  const raw=startField.value;
+  let formatted;
+  if(/^\d{1,2}:\d{0,2}$/.test(raw))formatted=raw;
+  else{
+    const digits=raw.replace(/\D/g,'').slice(0,4);
+    formatted=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
+  }
+  if(raw!==formatted)startField.value=formatted;
+});
+startField.addEventListener('change',()=>{
+  const parts=startField.value.match(/^(\d{1,2}):(\d{1,2})$/);
+  if(parts)startField.value=parts[1].padStart(2,'0')+':'+parts[2].padStart(2,'0');
+});
 for(const id of ['date','start','guests','hours','package','holidayOverride'])$(id).addEventListener('change',update);
 $('date').addEventListener('change',()=>{$('holidayOverride').checked=false;update()});
 document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{const [id,delta]=b.dataset.change.split(':');const e=$(id);e.value=Math.max(+e.min,Math.min(+e.max,+e.value+Number(delta)));update()});
@@ -301,7 +329,8 @@ $('bookingForm').addEventListener('submit',async function(event){
   if(!current){result.replaceChildren(make('div','Сначала укажите актуальную дату и время в калькуляторе.','form-msg error'));$('date').focus();return}
   if(data.phone.replace(/\D/g,'').length<7){result.replaceChildren(make('div','Проверьте номер телефона.','form-msg error'));this.elements.phone.focus();return}
   if(button.disabled)return;
-  button.disabled=true;button.textContent='Отправляем…';result.replaceChildren();let attempted=false;
+  const buttonLabel=button.querySelector('.m-btn__label')||button;
+  button.disabled=true;buttonLabel.textContent='Отправляем…';result.replaceChildren();let attempted=false;
   try{
     const captchaRequired=await captchaInit;
     if(captchaRequired?.error)throw Error(captchaRequired.error);
@@ -312,5 +341,5 @@ $('bookingForm').addEventListener('submit',async function(event){
     if(!response.ok)throw new Error(message.error||'Не удалось отправить заявку');
     result.replaceChildren(make('div','Заявка отправлена! Администратор свяжется с вами по указанному телефону.','form-msg'));this.reset();
   }catch(error){result.replaceChildren(make('div',error.message||'Ошибка отправки. Попробуйте позже.','form-msg error'))}
-  finally{if(attempted&&captchaWidget!==null){captchaToken='';try{window.turnstile.reset(captchaWidget)}catch{}}button.disabled=false;button.textContent='Отправить заявку'}
+  finally{if(attempted&&captchaWidget!==null){captchaToken='';try{window.turnstile.reset(captchaWidget)}catch{}}button.disabled=false;buttonLabel.textContent='Отправить заявку'}
 });

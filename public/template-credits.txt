@@ -1,0 +1,8 @@
+Brume / sauna website template — 8B (https://8b.com/templates/brume/)
+Source: https://github.com/8bsite/sauna-website-template
+Code: MIT, see template-license.txt.
+
+This adaptation uses the original bathhouse photographs supplied for the site
+Ban'ya na Stepnoy instead of the template's example photographs.
+Source Serif 4 is provided under the SIL Open Font License; see
+fonts/source-serif-4-OFL.txt.

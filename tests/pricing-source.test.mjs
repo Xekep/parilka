@@ -70,3 +70,13 @@ test('booking with an out-of-date price snapshot is rejected before sending an a
   const r=await handleBooking(req,{TELEGRAM_BOT_TOKEN:'test',TELEGRAM_RECIPIENTS_JSON:'["42"]'},p,()=>assert.fail('must not send stale estimate'));
   assert.equal(r.status,409);
 });
+test('spreadsheet tiers charge only extra guests and legacy morning start does not limit visits',()=>{
+  const rows=table();
+  rows.find(r=>r[0]==='morning_from')[7]='9';
+  const p=priceListFromRows(rows,fallback,'2026-12-08');
+  const input={date:'2026-12-12',start:'14:00',hours:4,guests:9,quantities:{}};
+  assert.equal(calculate(p,input).total,12800);
+  assert.equal(calculate(p,{...input,guests:10}).total,13600);
+  assert.equal(calculate(p,{...input,start:'08:00',hours:6,guests:8}).total,14400);
+  assert.equal(calculate(p,{...input,start:'08:00',hours:7,guests:8}).total,21000);
+});
