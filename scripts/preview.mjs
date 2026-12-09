@@ -27,6 +27,10 @@ const server=http.createServer(async(req,res)=>{
     let response;
     if(url.pathname==='/prices.json'&&['GET','HEAD'].includes(req.method)){
       response=Response.json(await pricingRepository.get(),{headers:{'Cache-Control':'no-store'}});
+    }else if(url.pathname==='/config.json'&&['GET','HEAD'].includes(req.method)){
+      const config=JSON.parse(await readFile('public/config.json','utf8'));
+      config.map.yandexTilesApiKey=process.env.YANDEX_TILES_API_KEY||'';
+      response=Response.json(config,{headers:{'Cache-Control':'no-store'}});
     }else if(url.pathname==='/api/booking-config'&&req.method==='GET'){
       response=bookingPublicConfig(process.env);
     }else if(url.pathname==='/api/booking'){

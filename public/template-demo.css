@@ -81,6 +81,7 @@ button:disabled { cursor:default; }
 .trap { position:absolute!important; left:-9999px!important; width:1px!important; height:1px!important; opacity:0!important; }
 .form-msg { padding:12px; background:#303d2d; color:#cfdfc7; font-size:14px; }
 .form-msg.error { background:#422b23; color:#f2c4a7; }
+.form-msg.warning { background:#362b18; color:#f0d39a; }
 .m-btn:disabled { opacity:.5; }
 .mobile-total { display:none; }
 html.lightbox-open { overflow:hidden; }

@@ -4,3 +4,5 @@
 .map .leaflet-control-attribution a:hover { text-decoration:underline; }
 .map .leaflet-control-zoom a { color:#333; text-decoration:none; font:700 20px/30px Arial,sans-serif; }
 .map #map.map-unavailable { background:#e3e8dc; }
+.map .yandex-map-logo { display:block; margin:0; }
+.map .yandex-map-logo img { display:block; width:88px; height:48px; }

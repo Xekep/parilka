@@ -1,5 +1,5 @@
 import {initMap} from './map.mjs';
-import {money,getContext,calculate,serviceUnitPrice,serviceQuantityLimit,rentalRateComparison,MAX_GUESTS} from './pricing.mjs';
+import {money,getContext,calculate,serviceUnitPrice,serviceQuantityLimit,rentalRateComparison,MAX_GUESTS,bookingLocalNow,bookingLeadMinutes} from './pricing.mjs';
 const $=id=>document.getElementById(id);
 const [config,prices]=await Promise.all([fetch('/config.json').then(r=>r.json()),fetch('/prices.json').then(r=>r.json())]);
 document.title=config.name+' — '+(config.locationLabel||config.subtitle);
@@ -195,7 +195,8 @@ if(!reducedMotion.matches&&typeof IntersectionObserver==='function'){
   document.querySelectorAll('.experience article,.gallery button,.section-heading').forEach((el,index)=>{el.dataset.revealIndex=String(index%4);revealObserver.observe(el)});
 }
 const dformat=date=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'));
-const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:config.timeZone||'Asia/Yekaterinburg',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const bookingTimeZone=config.timeZone||'Asia/Yekaterinburg';
+const today=()=>bookingLocalNow(new Date(),bookingTimeZone).slice(0,10);
 function make(tag,text,classname){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(classname)e.className=classname;return e}
 // The desktop rail follows the section currently being viewed.
 const railLinks=[...document.querySelectorAll('.rail-nav a, .rail-book')];
@@ -231,13 +232,19 @@ let current;
 function state(){return {date:$('date').value,start:$('start').value,guests:+$('guests').value,hours:+$('hours').value,holidayOverride:$('holidayOverride').checked,package:$('package').checked,quantities:{...quantities}}}
 function update(){
   const date=$('date'),start=$('start');
-  if(!date.value||!start.value||!date.checkValidity()||!start.checkValidity()){
-    current=null;$('calcNotice').hidden=false;$('calcNotice').textContent='Выберите актуальную дату и время посещения.';
+  const lead=bookingLeadMinutes(date.value,start.value,new Date(),bookingTimeZone);
+  const valid=date.value&&start.value&&date.checkValidity()&&start.checkValidity()&&Number.isFinite(lead);
+  const notice=$('calcNotice');
+  if(!valid||lead<=0){
+    current=null;notice.hidden=false;notice.classList.add('error');notice.classList.remove('warning');
+    notice.textContent=valid?'Выбранное время уже прошло по Екатеринбургу. Укажите будущее время посещения.':'Выберите актуальную дату и время посещения.';
     $('seasonBadge').textContent='';$('rateComparison').textContent='';
     $('summaryDate').textContent='Дата и время не указаны';$('summaryLines').replaceChildren();$('total').textContent='—';$('mobileTotal').textContent='—';$('bookingMini').textContent='Заполните дату и время в калькуляторе.';
     return;
   }
-  $('calcNotice').hidden=true;
+  notice.hidden=lead>=300;
+  notice.classList.remove('error');notice.classList.add('warning');
+  notice.textContent=lead<300?'Желательно бронировать баню не менее чем за 5 часов до посещения.':'';
   const ctx=getContext(prices,$('date').value,$('holidayOverride').checked);
   $('hours').min=ctx.tariff.minHours;
   for(const field of [$('guests'),$('hours')])field.value=Math.max(Number(field.min),Math.min(Number(field.max),Math.floor(Number(field.value)||Number(field.min))));
@@ -276,6 +283,7 @@ function update(){
 const datePicker=typeof window.flatpickr==='function'?window.flatpickr($('date'),{
   locale:window.flatpickr.l10ns.ru,dateFormat:'Y-m-d',altInput:true,altFormat:'d.m.Y',
   ariaDateFormat:'l, j F Y',disableMobile:true,minDate:today(),defaultDate:today(),
+  onOpen:(_dates,_value,picker)=>picker.set('minDate',today()),
   onDayCreate:(_days,_date,_picker,dayElement)=>{
     const date=dayElement.dateObj;
     const iso=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -303,7 +311,22 @@ if(timePicker&&timeButton){
   timeButton.setAttribute('aria-expanded','false');
   timeButton.addEventListener('click',()=>timePicker.isOpen?timePicker.close():timePicker.open());
 }
-function reset(){const now=today();$('date').min=now;if(datePicker){datePicker.set('minDate',now);datePicker.setDate(now,false)}else $('date').value=now;if(timePicker)timePicker.setDate('10:00',false);else $('start').value='10:00';$('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;Object.keys(quantities).forEach(k=>quantities[k]=0);update()}
+function reset(){
+  const local=bookingLocalNow(new Date(),bookingTimeZone),day=local.slice(0,10);
+  const minutes=Number(local.slice(11,13))*60+Number(local.slice(14,16));
+  let startMinutes=Math.max(600,(Math.floor(minutes/30)+1)*30),date=day;
+  const closing=config.openingHours?.match(/(\d{2}):(\d{2})$/);
+  const closingMinutes=closing?Number(closing[1])*60+Number(closing[2]):1260;
+  if(startMinutes+getContext(prices,day).tariff.minHours*60>closingMinutes){
+    date=new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+    startMinutes=600;
+  }
+  const start=String(Math.floor(startMinutes/60)).padStart(2,'0')+':'+String(startMinutes%60).padStart(2,'0');
+  $('date').min=day;if(datePicker){datePicker.set('minDate',day);datePicker.setDate(date,false)}else $('date').value=date;
+  if(timePicker)timePicker.setDate(start,false);else $('start').value=start;
+  $('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;
+  Object.keys(quantities).forEach(k=>quantities[k]=0);update()
+}
 // A browser's native time picker follows its locale and may show AM/PM.
  // Use an explicit 24-hour field, including a numeric keyboard and automatic colon.
 const startField=$('start');
@@ -326,6 +349,11 @@ $('date').addEventListener('change',()=>{$('holidayOverride').checked=false;upda
 document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{const [id,delta]=b.dataset.change.split(':');const e=$(id);e.value=Math.max(+e.min,Math.min(+e.max,+e.value+Number(delta)));update()});
 $('reset').onclick=reset;
 reset();
+setInterval(()=>{
+  if(document.hidden||!current)return;
+  const lead=bookingLeadMinutes(current.date,current.start,new Date(),bookingTimeZone);
+  if(lead<=0||(lead<300&&$('calcNotice').hidden))update();
+},30000);
 function mobileBar(){const c=$('calculator').getBoundingClientRect(),s=$('summary').getBoundingClientRect();$('mobileTotalBar').hidden=!(innerWidth<=760&&c.top<innerHeight/2&&s.top>innerHeight-95&&c.bottom>0);}
 addEventListener('scroll',mobileBar,{passive:true});addEventListener('resize',mobileBar);mobileBar();
 const captchaContainer=make('div');captchaContainer.id='bookingCaptcha';captchaContainer.hidden=true;
@@ -352,7 +380,7 @@ const captchaInit=(async()=>{
 })().catch(error=>({error:error.message||'Не удалось загрузить проверку. Обновите страницу.'}));
 $('bookingForm').addEventListener('submit',async function(event){
   event.preventDefault();update();const result=$('formResult'),button=this.querySelector('button[type=submit]'),data=Object.fromEntries(new FormData(this));
-  if(!current){result.replaceChildren(make('div','Сначала укажите актуальную дату и время в калькуляторе.','form-msg error'));$('date').focus();return}
+  if(!current){result.replaceChildren(make('div',$('calcNotice').textContent||'Сначала укажите актуальную дату и время в калькуляторе.','form-msg error'));(datePicker?.altInput||$('date')).focus();return}
   if(data.phone.replace(/\D/g,'').length<7){result.replaceChildren(make('div','Проверьте номер телефона.','form-msg error'));this.elements.phone.focus();return}
   if(button.disabled)return;
   const buttonLabel=button.querySelector('.m-btn__label')||button;

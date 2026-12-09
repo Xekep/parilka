@@ -1,11 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {calculate,rentalRateComparison,MAX_GUESTS} from '../public/pricing.mjs';
+import {calculate,rentalRateComparison,MAX_GUESTS,bookingLocalNow,bookingLeadMinutes} from '../public/pricing.mjs';
 import {handleBooking} from '../server/booking.mjs';
 const prices=JSON.parse(readFileSync(new URL('../public/prices.json',import.meta.url)));
 const base={date:'2026-11-30',start:'14:00',guests:4,hours:3,discount:'none',quantities:{}};
 const cost=changes=>calculate(prices,{...base,...changes});
+test('booking lead time uses Yekaterinburg time, including the next local day',()=>{
+ const now=new Date('2026-12-09T18:30:00Z');
+ assert.equal(bookingLocalNow(now),'2026-12-09 23:30:00');
+ assert.equal(bookingLeadMinutes('2026-12-09','23:29',now),-1);
+ assert.equal(bookingLeadMinutes('2026-12-09','23:30',now),0);
+ assert.equal(bookingLeadMinutes('2026-12-10','00:00',now),30);
+ assert.equal(bookingLeadMinutes('2026-12-10','04:30',now),300);
+});
+test('booking API rejects a past start and accepts a future start less than five hours away',async()=>{
+ const local=Date.parse(bookingLocalNow().replace(' ','T')+'Z');
+ const requestAt=offset=>{
+  const iso=new Date(local+offset*60000).toISOString();
+  const booking={...base,date:iso.slice(0,10),start:iso.slice(11,16)};
+  return new Request('http://localhost/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+79991234567',consent:'yes',booking})});
+ };
+ const env={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_RECIPIENTS_JSON:'["42"]'};
+ const rejected=await handleBooking(requestAt(-2),env,prices,()=>assert.fail('Past booking must not send'));
+ assert.equal(rejected.status,400);
+ assert.match((await rejected.json()).error,/уже прошло/);
+ const allowed=await handleBooking(requestAt(120),env,prices,async()=>Response.json({ok:true}));
+ assert.equal(allowed.status,200);
+});
 test('regular weekday and weekend rates; surcharge only for additional guests',()=>{
  assert.equal(cost({}).total,4500);
  assert.equal(cost({guests:5}).total,6000);

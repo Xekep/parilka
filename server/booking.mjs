@@ -1,4 +1,4 @@
-import {calculate,MAX_GUESTS} from '../public/pricing.mjs';
+import {calculate,MAX_GUESTS,bookingLeadMinutes} from '../public/pricing.mjs';
 import {sendTelegramMessage} from './telegram.mjs';
 import {telegramRecipients,createBookingMessages} from './booking-message.mjs';
 import {allowBookingRequest,verifyBookingCaptcha} from './booking-protection.mjs';
@@ -20,7 +20,7 @@ export async function handleBooking(request,env,prices,send=fetch,siteConfig={},
   const guests=Number(body.booking?.guests);
   if(!Number.isInteger(guests)||guests<1||guests>MAX_GUESTS)return json({error:'Количество гостей — от 1 до '+MAX_GUESTS+'.'},400);
   let result;
-  try{result=calculate(prices,{...body.booking,discount:'none'});if(result.date<new Intl.DateTimeFormat('sv-SE',{timeZone:siteConfig.timeZone||'Asia/Yekaterinburg',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()))return json({error:'Выберите актуальную дату посещения'},400)}
+  try{result=calculate(prices,{...body.booking,discount:'none'});if(!(bookingLeadMinutes(result.date,result.start,new Date(),siteConfig.timeZone||'Asia/Yekaterinburg')>0))return json({error:'Выбранное время уже прошло по Екатеринбургу. Укажите будущее время посещения.'},400)}
   catch{return json({error:'Проверьте параметры визита'},400)}
   let recipients;
   try{recipients=telegramRecipients(env,context.recipients)}catch{return json({error:'Список получателей Telegram пока не настроен.'},503)}

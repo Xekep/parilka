@@ -1,5 +1,12 @@
 export const money = (n) => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n)+' ₽';
 export const MAX_GUESTS=20;
+export function bookingLocalNow(now=new Date(),timeZone='Asia/Yekaterinburg'){
+  return new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);
+}
+export function bookingLeadMinutes(date,start,now=new Date(),timeZone='Asia/Yekaterinburg'){
+  const localNow=Date.parse(bookingLocalNow(now,timeZone).replace(' ','T')+'Z')+now.getMilliseconds();
+  return (Date.parse(date+'T'+start+':00Z')-localNow)/60000;
+}
 export const isHoliday = (p,date) => {
   const {seasonStart,seasonEnd}=p.holiday;
   if(!seasonStart||!seasonEnd)return date>=p.holiday.from&&date<=p.holiday.through;
