@@ -5,14 +5,20 @@ if (spaces) {
   const steps = [...spaces.querySelectorAll('.rd-step')];
   const shots = [...spaces.querySelectorAll('.rd-shot')];
   const aside = spaces.querySelector('.rd-aside');
-const backdrop = document.createElement('div');
-backdrop.className = 'spaces-backdrop';
-backdrop.setAttribute('aria-hidden', 'true');
-spaces.prepend(backdrop);
+  const sequence = document.querySelector('.arrival-sequence');
+  const opening = document.querySelector('#arrival');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let active = -1, frame = 0;
   function update() {
     frame = 0;
     const mobile = matchMedia('(max-width: 899px)').matches;
+    if(sequence&&opening){
+      const progress=Math.max(0,Math.min(1,-opening.getBoundingClientRect().top/Math.max(1,opening.offsetHeight)));
+      const fade=Math.max(0,Math.min(1,(progress-.12)/.78));
+      const end=Math.max(0,Math.min(1,-spaces.getBoundingClientRect().top/Math.max(1,innerHeight*.95)));
+      sequence.style.setProperty('--arrival-fade',reducedMotion.matches?'0':String(fade*fade*(3-2*fade)));
+      sequence.style.setProperty('--stage-opacity',reducedMotion.matches?'0':String(1-end));
+    }
     const line = mobile ? Math.max(innerHeight * .60, aside.getBoundingClientRect().bottom + 60) : innerHeight * .5;
     let next = 0;
     steps.forEach((step, i) => {

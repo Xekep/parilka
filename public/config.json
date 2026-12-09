@@ -3,6 +3,7 @@
   "subtitle": "Загородная баня",
   "locationLabel": "Екатеринбург · Елизавет",
   "address": "Екатеринбург, микрорайон Елизавет, ул. Степная, 12В",
+  "openingHours": "10:00–21:00",
   "timeZone": "Asia/Yekaterinburg",
   "demoAddress": false,
   "map": {
