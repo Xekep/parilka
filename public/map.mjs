@@ -25,8 +25,8 @@
     });
     let tiles = osmTiles, logo;
     const key = config.map.yandexTilesApiKey?.trim();
-    if(key){
-      const url='https://tiles.api-maps.yandex.ru/v1/tiles/?apikey='+encodeURIComponent(key)+'&lang=ru_RU&x={x}&y={y}&z={z}&l=map&projection=web_mercator&maptype=map';
+    if(key||config.map.yandexTilesSigned){
+      const url=config.map.yandexTilesSigned?'/api/yandex-tile?x={x}&y={y}&z={z}':'https://tiles.api-maps.yandex.ru/v1/tiles/?apikey='+encodeURIComponent(key)+'&lang=ru_RU&x={x}&y={y}&z={z}&l=map&projection=web_mercator&maptype=map';
       tiles=L.tileLayer(url,{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin'});
       logo=L.control({position:'bottomleft'});
       logo.onAdd=()=>{

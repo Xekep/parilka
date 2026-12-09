@@ -237,7 +237,7 @@ function update(){
   const notice=$('calcNotice');
   if(!valid||lead<=0){
     current=null;notice.hidden=false;notice.classList.add('error');notice.classList.remove('warning');
-    notice.textContent=valid?'Выбранное время уже прошло по Екатеринбургу. Укажите будущее время посещения.':'Выберите актуальную дату и время посещения.';
+    notice.textContent='Выберите доступную дату и время посещения.';
     $('seasonBadge').textContent='';$('rateComparison').textContent='';
     $('summaryDate').textContent='Дата и время не указаны';$('summaryLines').replaceChildren();$('total').textContent='—';$('mobileTotal').textContent='—';$('bookingMini').textContent='Заполните дату и время в калькуляторе.';
     return;
@@ -283,7 +283,7 @@ function update(){
 const datePicker=typeof window.flatpickr==='function'?window.flatpickr($('date'),{
   locale:window.flatpickr.l10ns.ru,dateFormat:'Y-m-d',altInput:true,altFormat:'d.m.Y',
   ariaDateFormat:'l, j F Y',disableMobile:true,minDate:today(),defaultDate:today(),
-  onOpen:(_dates,_value,picker)=>picker.set('minDate',today()),
+  onOpen:()=>{syncBookingLimits();update()},
   onDayCreate:(_days,_date,_picker,dayElement)=>{
     const date=dayElement.dateObj;
     const iso=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -303,13 +303,35 @@ if(datePicker){
 const timeButton=$('timePickerButton');
 const timePicker=typeof window.flatpickr==='function'?window.flatpickr($('start'),{
   locale:window.flatpickr.l10ns.ru,enableTime:true,noCalendar:true,time_24hr:true,dateFormat:'H:i',allowInput:true,
-  disableMobile:true,clickOpens:false,ignoredFocusElements:[timeButton],minuteIncrement:1,defaultDate:'10:00',onChange:()=>update(),
-  onOpen:()=>timeButton.setAttribute('aria-expanded','true'),
+  disableMobile:true,clickOpens:false,ignoredFocusElements:[timeButton],minuteIncrement:1,defaultDate:'10:00',onChange:()=>{syncBookingLimits();update()},
+  onOpen:()=>{syncBookingLimits();update();timeButton.setAttribute('aria-expanded','true')},
   onClose:()=>timeButton.setAttribute('aria-expanded','false')
 }):null;
 if(timePicker&&timeButton){
   timeButton.setAttribute('aria-expanded','false');
   timeButton.addEventListener('click',()=>timePicker.isOpen?timePicker.close():timePicker.open());
+}
+let appliedMinTime='';
+function syncBookingLimits(){
+  const localNow=Date.parse(bookingLocalNow(new Date(),bookingTimeZone).replace(' ','T')+'Z');
+  const next=new Date(Math.floor(localNow/60000)*60000+60000).toISOString();
+  const minDate=next.slice(0,10),earliestTime=next.slice(11,16);
+  const dateField=$('date'),start=$('start'),previousDate=dateField.value;
+  if(dateField.min!==minDate){
+    dateField.min=minDate;
+    if(datePicker)datePicker.set('minDate',minDate);
+  }
+  if(previousDate&&previousDate<minDate){
+    if(datePicker)datePicker.setDate(minDate,false);else dateField.value=minDate;
+  }
+  const minTime=dateField.value===minDate?earliestTime:'00:00';
+  if(timePicker&&minTime!==appliedMinTime){
+    appliedMinTime=minTime;
+    timePicker.set('minTime',minTime);
+  }
+  if(/^([01]\d|2[0-3]):[0-5]\d$/.test(start.value)&&start.value<minTime){
+    if(timePicker)timePicker.setDate(minTime,false);else start.value=minTime;
+  }
 }
 function reset(){
   const local=bookingLocalNow(new Date(),bookingTimeZone),day=local.slice(0,10);
@@ -323,6 +345,7 @@ function reset(){
   }
   const start=String(Math.floor(startMinutes/60)).padStart(2,'0')+':'+String(startMinutes%60).padStart(2,'0');
   $('date').min=day;if(datePicker){datePicker.set('minDate',day);datePicker.setDate(date,false)}else $('date').value=date;
+  syncBookingLimits();
   if(timePicker)timePicker.setDate(start,false);else $('start').value=start;
   $('guests').value=4;$('hours').value=prices.regular.minHours;$('package').checked=$('holidayOverride').checked=false;
   Object.keys(quantities).forEach(k=>quantities[k]=0);update()
@@ -343,16 +366,18 @@ startField.addEventListener('input',()=>{
 startField.addEventListener('change',()=>{
   const parts=startField.value.match(/^(\d{1,2}):(\d{1,2})$/);
   if(parts)startField.value=parts[1].padStart(2,'0')+':'+parts[2].padStart(2,'0');
+  syncBookingLimits();
+  update();
 });
-for(const id of ['date','start','guests','hours','package','holidayOverride'])$(id).addEventListener('change',update);
-$('date').addEventListener('change',()=>{$('holidayOverride').checked=false;update()});
+for(const id of ['guests','hours','package','holidayOverride'])$(id).addEventListener('change',update);
+$('date').addEventListener('change',()=>{$('holidayOverride').checked=false;syncBookingLimits();update()});
 document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{const [id,delta]=b.dataset.change.split(':');const e=$(id);e.value=Math.max(+e.min,Math.min(+e.max,+e.value+Number(delta)));update()});
 $('reset').onclick=reset;
 reset();
 setInterval(()=>{
   if(document.hidden||!current)return;
   const lead=bookingLeadMinutes(current.date,current.start,new Date(),bookingTimeZone);
-  if(lead<=0||(lead<300&&$('calcNotice').hidden))update();
+  if(lead<=0||(lead<300&&$('calcNotice').hidden)){syncBookingLimits();update()}
 },30000);
 function mobileBar(){const c=$('calculator').getBoundingClientRect(),s=$('summary').getBoundingClientRect();$('mobileTotalBar').hidden=!(innerWidth<=760&&c.top<innerHeight/2&&s.top>innerHeight-95&&c.bottom>0);}
 addEventListener('scroll',mobileBar,{passive:true});addEventListener('resize',mobileBar);mobileBar();

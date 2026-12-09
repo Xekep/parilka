@@ -7,6 +7,7 @@ import {handleBooking} from '../server/booking.mjs';
 import {sendViaSocks} from '../server/telegram-node.mjs';
 import {bookingPublicConfig} from '../server/booking-protection.mjs';
 import {createNodePricing} from '../server/pricing-node.mjs';
+import {handleYandexTile,mapPublicConfig} from '../server/yandex-tiles.mjs';
 if(existsSync('.env'))process.loadEnvFile('.env');
 const templateDemo=process.argv.includes('--template');
 const port=Number(process.env.PORT||(templateDemo?8789:8788));
@@ -29,8 +30,9 @@ const server=http.createServer(async(req,res)=>{
       response=Response.json(await pricingRepository.get(),{headers:{'Cache-Control':'no-store'}});
     }else if(url.pathname==='/config.json'&&['GET','HEAD'].includes(req.method)){
       const config=JSON.parse(await readFile('public/config.json','utf8'));
-      config.map.yandexTilesApiKey=process.env.YANDEX_TILES_API_KEY||'';
-      response=Response.json(config,{headers:{'Cache-Control':'no-store'}});
+      response=Response.json(mapPublicConfig(config,process.env),{headers:{'Cache-Control':'no-store'}});
+    }else if(url.pathname==='/api/yandex-tile'){
+      response=await handleYandexTile(new Request(url,{method:req.method}),process.env);
     }else if(url.pathname==='/api/booking-config'&&req.method==='GET'){
       response=bookingPublicConfig(process.env);
     }else if(url.pathname==='/api/booking'){
