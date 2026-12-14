@@ -10,7 +10,13 @@ document.querySelectorAll('[data-location]').forEach(el=>el.textContent=config.l
 $('address').textContent=config.address;$('demoAddress').hidden=!config.demoAddress;
 if($('openingHours'))$('openingHours').textContent=config.openingHours||'10:00–21:00';
 initMap($('map'),config);$('route').href=config.map.routeUrl;
-if(config.phone){const a=document.createElement('a');a.href='tel:'+config.phone;a.textContent=config.phone;$('contactPhone').append(a);}
+if(config.phone){
+  const link=document.createElement('a');
+  link.href='tel:'+config.phone.replace(/[^\d+]/g,'');
+  link.textContent=config.phone;
+  $('contactPhone').append(link);
+  $('adminContact').hidden=false;
+}
 $('year').textContent=new Date().getFullYear();
 $('heroPrice').textContent=money(Math.min(...prices.regular.weekday.map(t=>t.hourly)));
 $('heroDuration').textContent='От '+Math.min(prices.regular.minHours,prices.holiday.minHours)+' ч';
