@@ -4,8 +4,23 @@ import {readFileSync} from 'node:fs';
 import {calculate,rentalRateComparison,MAX_GUESTS,bookingLocalNow,bookingLeadMinutes} from '../public/pricing.mjs';
 import {handleBooking} from '../server/booking.mjs';
 const prices=JSON.parse(readFileSync(new URL('../public/prices.json',import.meta.url)));
+const siteConfig=JSON.parse(readFileSync(new URL('../public/config.json',import.meta.url)));
 const base={date:'2026-11-30',start:'14:00',guests:4,hours:3,discount:'none',quantities:{}};
 const cost=changes=>calculate(prices,{...base,...changes});
+test('booking submission opens at 09:00 and closes at 22:00 Yekaterinburg time',async()=>{
+  const env={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_RECIPIENTS_JSON:'["42"]'};
+  for(const [time,expected] of [['03:59:59',403],['04:00:00',200],['16:59:59',200],['17:00:00',403]]){
+    const booking={...base,date:'2099-12-19',start:'10:00'};
+    const request=new Request('https://banya.kiiko.ru/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+79991234567',consent:'yes',booking})});
+    let sent=false;
+    const response=await handleBooking(request,env,prices,async()=>{
+      sent=true;
+      return Response.json({ok:true});
+    },siteConfig,undefined,{now:new Date('2026-12-18T'+time+'Z')});
+    assert.equal(response.status,expected,time);
+    assert.equal(sent,expected===200,time);
+  }
+});
 test('booking lead time uses Yekaterinburg time, including the next local day',()=>{
  const now=new Date('2026-12-09T18:30:00Z');
  assert.equal(bookingLocalNow(now),'2026-12-09 23:30:00');

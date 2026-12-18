@@ -1,4 +1,4 @@
-import {calculate,MAX_GUESTS,bookingLeadMinutes} from '../public/pricing.mjs';
+import {calculate,MAX_GUESTS,bookingLeadMinutes,bookingSubmissionStatus} from '../public/pricing.mjs';
 import {sendTelegramMessage} from './telegram.mjs';
 import {telegramRecipients,createBookingMessages} from './booking-message.mjs';
 import {allowBookingRequest,verifyBookingCaptcha} from './booking-protection.mjs';
@@ -14,13 +14,16 @@ export async function handleBooking(request,env,prices,send=fetch,siteConfig={},
     body=JSON.parse(raw);
   }catch{return json({error:'Неверный формат заявки'},400)}
   if(!body||typeof body!=='object'||body.website||body.consent!=='yes')return json({error:'Некорректная заявка или не дано согласие'},400);
+  const now=context.now??new Date();
+  const submission=bookingSubmissionStatus(siteConfig,now);
+  if(!submission.open)return json({error:submission.message},403);
   if(prices.version&&body.priceVersion&&body.priceVersion!==prices.version)return json({error:'Прайс обновился. Обновите страницу, чтобы увидеть актуальную стоимость.'},409);
   let phone=String(body.phone||'').trim(), name=String(body.name||'').trim().slice(0,80), comment=String(body.comment||'').trim().slice(0,1000);
   if(!/^[+\d\s().-]{7,40}$/.test(phone)||phone.replace(/\D/g,'').length<7)return json({error:'Укажите корректный телефон'},400);
   const guests=Number(body.booking?.guests);
   if(!Number.isInteger(guests)||guests<1||guests>MAX_GUESTS)return json({error:'Количество гостей — от 1 до '+MAX_GUESTS+'.'},400);
   let result;
-  try{result=calculate(prices,{...body.booking,discount:'none'});if(!(bookingLeadMinutes(result.date,result.start,new Date(),siteConfig.timeZone||'Asia/Yekaterinburg')>0))return json({error:'Выбранное время уже прошло по Екатеринбургу. Укажите будущее время посещения.'},400)}
+  try{result=calculate(prices,{...body.booking,discount:'none'});if(!(bookingLeadMinutes(result.date,result.start,now,siteConfig.timeZone||'Asia/Yekaterinburg')>0))return json({error:'Выбранное время уже прошло по Екатеринбургу. Укажите будущее время посещения.'},400)}
   catch{return json({error:'Проверьте параметры визита'},400)}
   let recipients;
   try{recipients=telegramRecipients(env,context.recipients)}catch{return json({error:'Список получателей Telegram пока не настроен.'},503)}

@@ -1,5 +1,5 @@
 import {initMap} from './map.mjs';
-import {money,getContext,calculate,serviceUnitPrice,serviceQuantityLimit,rentalRateComparison,MAX_GUESTS,bookingLocalNow,bookingLeadMinutes} from './pricing.mjs';
+import {money,getContext,calculate,serviceUnitPrice,serviceQuantityLimit,rentalRateComparison,MAX_GUESTS,bookingLocalNow,bookingLeadMinutes,bookingSubmissionStatus} from './pricing.mjs';
 const $=id=>document.getElementById(id);
 const [config,prices]=await Promise.all([fetch('/config.json').then(r=>r.json()),fetch('/prices.json').then(r=>r.json())]);
 document.title=config.name+' — '+(config.locationLabel||config.subtitle);
@@ -8,7 +8,10 @@ document.querySelectorAll('[data-name]').forEach(el=>el.textContent=config.name)
 document.querySelectorAll('[data-subtitle]').forEach(el=>el.textContent=config.subtitle);
 document.querySelectorAll('[data-location]').forEach(el=>el.textContent=config.locationLabel||config.subtitle);
 $('address').textContent=config.address;$('demoAddress').hidden=!config.demoAddress;
-if($('openingHours'))$('openingHours').textContent=config.openingHours||'10:00–21:00';
+if(config.openingHours)$('openingHours').textContent=config.openingHours;
+const submissionHours=bookingSubmissionStatus(config).hours;
+if(submissionHours)$('bookingSubmissionHours').textContent=submissionHours;
+if(config.bookingProcessingHours)$('bookingProcessingHours').textContent=config.bookingProcessingHours;
 initMap($('map'),config);$('route').href=config.map.routeUrl;
 if(config.phone){
   const link=document.createElement('a');
@@ -342,12 +345,13 @@ function syncBookingLimits(){
 function reset(){
   const local=bookingLocalNow(new Date(),bookingTimeZone),day=local.slice(0,10);
   const minutes=Number(local.slice(11,13))*60+Number(local.slice(14,16));
-  let startMinutes=Math.max(600,(Math.floor(minutes/30)+1)*30),date=day;
-  const closing=config.openingHours?.match(/(\d{2}):(\d{2})$/);
-  const closingMinutes=closing?Number(closing[1])*60+Number(closing[2]):1260;
+  const [opensAt,closesAt='00:00']=(config.openingHours||'09:00–00:00').split('–');
+  const toMinutes=time=>Number(time.slice(0,2))*60+Number(time.slice(3,5));
+  const openingMinutes=toMinutes(opensAt),closingMinutes=toMinutes(closesAt)||1440;
+  let startMinutes=Math.max(openingMinutes,(Math.floor(minutes/30)+1)*30),date=day;
   if(startMinutes+getContext(prices,day).tariff.minHours*60>closingMinutes){
     date=new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
-    startMinutes=600;
+    startMinutes=openingMinutes;
   }
   const start=String(Math.floor(startMinutes/60)).padStart(2,'0')+':'+String(startMinutes%60).padStart(2,'0');
   $('date').min=day;if(datePicker){datePicker.set('minDate',day);datePicker.setDate(date,false)}else $('date').value=date;
@@ -387,8 +391,26 @@ setInterval(()=>{
 },30000);
 function mobileBar(){const c=$('calculator').getBoundingClientRect(),s=$('summary').getBoundingClientRect();$('mobileTotalBar').hidden=!(innerWidth<=760&&c.top<innerHeight/2&&s.top>innerHeight-95&&c.bottom>0);}
 addEventListener('scroll',mobileBar,{passive:true});addEventListener('resize',mobileBar);mobileBar();
+const bookingForm=$('bookingForm');
+const submitButton=bookingForm.querySelector('button[type=submit]');
+const submissionNotice=make('p',undefined,'form-msg warning is-wide');
+submissionNotice.id='bookingSubmissionNotice';
+submissionNotice.setAttribute('role','status');
 const captchaContainer=make('div');captchaContainer.id='bookingCaptcha';captchaContainer.hidden=true;
-$('bookingForm').querySelector('button[type=submit]').before(captchaContainer);
+submitButton.before(submissionNotice,captchaContainer);
+let submitting=false;
+function syncBookingSubmission(){
+  const submission=bookingSubmissionStatus(config);
+  submitButton.disabled=submitting||!submission.open;
+  if(submissionNotice.hidden===submission.open)return submission.open;
+  submissionNotice.hidden=submission.open;
+  submissionNotice.textContent=submission.message||'';
+  return submission.open;
+}
+submissionNotice.hidden=true;
+syncBookingSubmission();
+setInterval(syncBookingSubmission,5000);
+document.addEventListener('visibilitychange',syncBookingSubmission);
 let captchaToken='',captchaWidget=null;
 const captchaInit=(async()=>{
   const response=await fetch('/api/booking-config',{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -409,13 +431,14 @@ const captchaInit=(async()=>{
     callback:token=>{captchaToken=token},'expired-callback':()=>{captchaToken=''},'error-callback':()=>{captchaToken=''}});
   return true;
 })().catch(error=>({error:error.message||'Не удалось загрузить проверку. Обновите страницу.'}));
-$('bookingForm').addEventListener('submit',async function(event){
-  event.preventDefault();update();const result=$('formResult'),button=this.querySelector('button[type=submit]'),data=Object.fromEntries(new FormData(this));
+bookingForm.addEventListener('submit',async function(event){
+  event.preventDefault();
+  if(!syncBookingSubmission()||submitting)return;
+  update();const result=$('formResult'),button=submitButton,data=Object.fromEntries(new FormData(this));
   if(!current){result.replaceChildren(make('div',$('calcNotice').textContent||'Сначала укажите актуальную дату и время в калькуляторе.','form-msg error'));(datePicker?.altInput||$('date')).focus();return}
   if(data.phone.replace(/\D/g,'').length<7){result.replaceChildren(make('div','Проверьте номер телефона.','form-msg error'));this.elements.phone.focus();return}
-  if(button.disabled)return;
   const buttonLabel=button.querySelector('.m-btn__label')||button;
-  button.disabled=true;buttonLabel.textContent='Отправляем…';result.replaceChildren();let attempted=false;
+  submitting=true;syncBookingSubmission();buttonLabel.textContent='Отправляем…';result.replaceChildren();let attempted=false;
   try{
     const captchaRequired=await captchaInit;
     if(captchaRequired?.error)throw Error(captchaRequired.error);
@@ -426,5 +449,5 @@ $('bookingForm').addEventListener('submit',async function(event){
     if(!response.ok)throw new Error(message.error||'Не удалось отправить заявку');
     result.replaceChildren(make('div','Заявка отправлена! Администратор свяжется с вами по указанному телефону.','form-msg'));this.reset();
   }catch(error){result.replaceChildren(make('div',error.message||'Ошибка отправки. Попробуйте позже.','form-msg error'))}
-  finally{if(attempted&&captchaWidget!==null){captchaToken='';try{window.turnstile.reset(captchaWidget)}catch{}}button.disabled=false;buttonLabel.textContent='Отправить заявку'}
+  finally{if(attempted&&captchaWidget!==null){captchaToken='';try{window.turnstile.reset(captchaWidget)}catch{}}submitting=false;syncBookingSubmission();buttonLabel.textContent='Отправить заявку'}
 });

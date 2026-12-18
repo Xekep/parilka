@@ -7,6 +7,17 @@ export function bookingLeadMinutes(date,start,now=new Date(),timeZone='Asia/Yeka
   const localNow=Date.parse(bookingLocalNow(now,timeZone).replace(' ','T')+'Z')+now.getMilliseconds();
   return (Date.parse(date+'T'+start+':00Z')-localNow)/60000;
 }
+export function bookingSubmissionStatus(config,now=new Date()){
+  const hours=config.bookingSubmissionHours;
+  if(!hours)return {open:true,hours:''};
+  const time=bookingLocalNow(now,config.timeZone).slice(11,16);
+  const open=time>=hours.from&&time<hours.until;
+  return {
+    open,
+    hours:hours.from+'–'+hours.until,
+    message:open?'':'Приём заявок закрыт. Подать заявку можно с '+hours.from+' до '+hours.until+' по Екатеринбургу.'
+  };
+}
 export const isHoliday = (p,date) => {
   const {seasonStart,seasonEnd}=p.holiday;
   if(!seasonStart||!seasonEnd)return date>=p.holiday.from&&date<=p.holiday.through;
